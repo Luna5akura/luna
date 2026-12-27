@@ -1,6 +1,7 @@
 import { Minus, MousePointer2, PenLine, Plus } from "lucide-react";
 import { FILES_FULL, HAND_ORDER, PIECE_LABELS, PLAYER_META, RANKS } from "./constants";
-import { getPieceAssetPath, getPieceDisplay, getSquareLabel } from "./model";
+import { getPieceAssetPath } from "./artwork";
+import { getPieceDisplay, getSquareLabel } from "./model";
 import type { Board, HandKind, Hands, PendingPromotion, Player, Selection, ShogiPiece, ToolMode } from "./types";
 
 type BoardPanelProps = {

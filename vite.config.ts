@@ -1,11 +1,31 @@
 // https://vite.dev/config/
 import path from "path"
+import { existsSync } from "node:fs"
+import { articles } from "./scripts/articles"
+import { shogiArtwork } from "./scripts/shogiArtwork"
 import react from '@vitejs/plugin-react';
 import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [
     react(),
+    articles(),
+    shogiArtwork(),
+    {
+      name: 'cache-versioned-preview-assets',
+      configurePreviewServer(server) {
+        const dir = path.resolve(server.config.root, server.config.build.outDir);
+        server.middlewares.use((req, res, next) => {
+          // Only cache existing content-hashed files, never index.html or a SPA fallback.
+          const file = req.url?.split('?')[0];
+          if (file && /^\/assets\/[\w.-]+-(?:[\w-]{8}|[a-f0-9]{16})\.\w+$/.test(file)
+            && existsSync(path.join(dir, file))) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+          next();
+        });
+      },
+    },
   ],
   resolve: {
     alias: {
@@ -36,7 +56,8 @@ export default defineConfig({
             return 'ui-vendor';
           }
 
-          return 'misc-vendor';
+          // Let Rollup keep route-specific dependencies out of the entry chunk.
+          return undefined;
         },
       },
     },

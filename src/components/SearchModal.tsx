@@ -1,48 +1,28 @@
 // src/components/SearchModal.tsx
 import React, { useEffect, useRef, useState, useMemo, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Terminal, CornerDownLeft, FileText, Hash } from "lucide-react";
+import { createPortal } from 'react-dom';
+import { usePostSearch } from '@/hooks/usePostSearch';
+import { Terminal, CornerDownLeft, X } from "lucide-react";
 import { Post } from '@/types';
 import { cn } from "@/lib/utils";
-import { motion } from 'framer-motion';
+import { motion, useReducedMotionConfig } from 'framer-motion';
+import { canTransition } from '@/lib/viewTransition';
+import PostTitle from './PostTitle';
+import SelectionIndicator from './SelectionIndicator';
 
 interface SearchModalProps {
-  searchTerm: string;
-  onSearchTermChange: (term: string) => void;
   onClose: () => void;
   posts: Post[];
-  contents: Record<string, string>;
-  contentsStatus: 'idle' | 'loading' | 'ready';
 }
 
 interface SearchResult {
   post: Post;
-  type: 'title' | 'content';
   excerpt: string;
   score: number;
 }
 
-interface SearchIndexEntry {
-  post: Post;
-  titleLower: string;
-  rawContent: string;
-  contentLower: string;
-}
-
 const MAX_SEARCH_RESULTS = 15;
-const normalizedContentCache = new Map<string, { rawContent: string; contentLower: string }>();
-
-const getNormalizedContent = (contentKey: string, rawContent: string) => {
-  const cached = normalizedContentCache.get(contentKey);
-  if (cached?.rawContent === rawContent) return cached;
-
-  const normalized = {
-    rawContent,
-    contentLower: rawContent.toLowerCase(),
-  };
-  normalizedContentCache.set(contentKey, normalized);
-  return normalized;
-};
 
 const insertTopResult = (results: SearchResult[], result: SearchResult) => {
   const insertIndex = results.findIndex((current) => result.score > current.score);
@@ -56,136 +36,109 @@ const insertTopResult = (results: SearchResult[], result: SearchResult) => {
   if (results.length > MAX_SEARCH_RESULTS) results.length = MAX_SEARCH_RESULTS;
 };
 
-const getHighlightSnippet = (content: string, termLen: number, matchIndex: number): string => {
-  if (matchIndex === -1) return content.slice(0, 80) + "...";
-
-  const start = Math.max(0, matchIndex - 30);
-  const end = Math.min(content.length, matchIndex + termLen + 50);
-  return (start > 0 ? "..." : "") + content.slice(start, end) + (end < content.length ? "..." : "");
-};
-
-const SearchModal: React.FC<SearchModalProps> = ({
-  searchTerm,
-  onSearchTermChange,
-  onClose,
-  posts,
-  contents,
-  contentsStatus
-}) => {
+const SearchModal: React.FC<SearchModalProps> = ({ onClose, posts }) => {
+  const reduced = useReducedMotionConfig();
+  const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const resultRefs = useRef<Array<HTMLDivElement | null>>([]);
   
-  const[focusedIndex, setFocusedIndex] = useState(-1);
+  const [focusedKey, setFocusedKey] = useState<string>();
   const [isExiting, setIsExiting] = useState(false); 
 
   const deferredTerm = useDeferredValue(searchTerm);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = 'unset'; };
-  },[]);
+  const term = deferredTerm.trim().toLowerCase();
+  const titles = useMemo(() => {
+    const hits = new Map<string, number>();
+    if (term) {
+      for (const post of posts) {
+        const index = post.title.toLowerCase().indexOf(term);
+        if (index >= 0) hits.set(post.contentKey, index);
+      }
+    }
+    return hits;
+  }, [posts, term]);
+  const { matches, loading, failed } = usePostSearch(term, titles);
 
-  // ==========================================
-  // 【极致优化点 1：倒排预处理索引池 (Inverted Pre-Index Pool)】
-  // 原代码在用户每次按下键盘时，都会完整遍历几百篇长达万字的 Markdown 文本并执行 O(N) 的 toLowerCase()。
-  // 这会直接引爆 V8 引擎的 GC（垃圾回收），造成输入框严重卡顿假死！
-  // 我们在模态框挂载时，一次性全量提取小写数据进入内存池，将高频搜索时的 CPU 开销削减至原先的 1/50。
-  // ==========================================
-  const searchIndex = useMemo(() => {
-    return posts.map<SearchIndexEntry>(post => {
-      const content = contents[post.contentKey] || '';
-      const normalizedContent = getNormalizedContent(post.contentKey, content);
-      return {
-        post,
-        titleLower: post.title.toLowerCase(),
-        contentLower: normalizedContent.contentLower,
-        rawContent: normalizedContent.rawContent
-      };
-    });
-  }, [posts, contents]);
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const overflow = document.body.style.overflow;
+    inputRef.current?.focus({ preventScroll: true });
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = overflow;
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+    };
+  }, []);
 
   const searchResults = useMemo(() => {
-    const term = deferredTerm.trim().toLowerCase();
-    if (!term) return[];
-
-    const termLen = term.length;
-    const results: SearchResult[] =[];
-
-    searchIndex.forEach(({ post, titleLower, contentLower, rawContent }) => {
-      let score = 0;
-      let type: 'title' | 'content' = 'content';
-      let excerpt = '';
-
-      const titleIndex = titleLower.indexOf(term);
-      const contentIndex = contentLower.indexOf(term);
-      if (titleIndex !== -1) {
-         score += 1000 - titleIndex; 
-         type = 'title';
-         // 无需重新 toLowerCase 寻找下标，直接复用已有的查找结果
-         excerpt = post.excerpt || getHighlightSnippet(rawContent, termLen, contentIndex);
-      }
-
-      if (contentIndex !== -1) {
-         score += 100 - (contentIndex * 0.01);
-         if (type !== 'title') {
-            type = 'content';
-            excerpt = getHighlightSnippet(rawContent, termLen, contentIndex);
-         }
-      }
-
-      if (score > 0) {
-         insertTopResult(results, { post, type, excerpt, score });
-      }
-    });
-
-    // 【极致优化点 2：DOM 节点渲染截断 (DOM Node Truncation)】
-    // 如果匹配词汇过于宽泛，查出 300 篇文章，直接挂载 300 个复杂高亮 DOM 会导致严重的 Layout Thrashing。
-    // 在这里应用 Top-K 截断原则，只在内存中排序，物理上仅暴露并渲染前 15 条高价值权重的结果。
+    const results: SearchResult[] = [];
+    if (!term) return results;
+    for (const post of posts) {
+      const titleIndex = titles.get(post.contentKey) ?? -1;
+      const match = matches?.[post.contentKey];
+      if (titleIndex < 0 && !match) continue;
+      // Keep matches deep inside long posts searchable, below title hits.
+      const score = (titleIndex >= 0 ? 1000 - titleIndex : 0)
+        + (match && match.position >= 0 ? Math.max(1, 100 - match.position * 0.01) : 0);
+      insertTopResult(results, {
+        post,
+        excerpt: titleIndex >= 0 ? post.excerpt || match?.excerpt || `${post.category} · ${post.date}` : match?.excerpt ?? '',
+        score,
+      });
+    }
     return results;
-  }, [deferredTerm, searchIndex]);
+  }, [term, matches, posts, titles]);
 
-  const isContentIndexReady = contentsStatus === 'ready';
+  const focusedIndex = searchResults.findIndex(({ post }) => post.contentKey === focusedKey);
 
-  useEffect(() => {
-    setFocusedIndex(-1);
-    resultRefs.current = resultRefs.current.slice(0, searchResults.length);
-  }, [searchResults.length]);
+  const openResult = (post: Post) => {
+    // Keep the dialog visible until its selected title has been captured.
+    void navigate(`/posts/${post.contentKey}`, { viewTransition: canTransition() });
+  };
 
   const handleClose = () => {
-    setIsExiting(true); 
-    setTimeout(onClose, 300); 
+    setIsExiting(true);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onSearchTermChange(e.target.value);
+    setFocusedKey(undefined);
+    setSearchTerm(e.target.value);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const destination = e.target === inputRef.current ? closeRef : inputRef;
+      destination.current?.focus();
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       handleClose();
       return;
     }
 
-    if (searchResults.length > 0) {
-      if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
+    if (e.target === inputRef.current && searchResults.length > 0) {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         const next = (focusedIndex + 1) % searchResults.length;
-        setFocusedIndex(next);
-        resultRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setFocusedKey(searchResults[next].post.contentKey);
+        resultRefs.current[next]?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'nearest' });
       }
-      if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
+      if (e.key === 'ArrowUp') {
         e.preventDefault();
-        const prev = (focusedIndex - 1 + searchResults.length) % searchResults.length;
-        setFocusedIndex(prev);
-        resultRefs.current[prev]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const prev = focusedIndex <= 0 ? searchResults.length - 1 : focusedIndex - 1;
+        setFocusedKey(searchResults[prev].post.contentKey);
+        resultRefs.current[prev]?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'nearest' });
       }
-      if (e.key === 'Enter' && focusedIndex !== -1) {
+      if (e.key === 'Enter' && searchResults[focusedIndex]) {
         e.preventDefault();
-        navigate(`/posts/${searchResults[focusedIndex].post.contentKey}`);
-        handleClose();
+        openResult(searchResults[focusedIndex].post);
       }
     }
   };
@@ -200,9 +153,8 @@ const SearchModal: React.FC<SearchModalProps> = ({
      const escaped = deferredTerm.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
      return new RegExp(`(${escaped})`, 'gi');
   }, [deferredTerm]);
-  const normalizedHighlightTerm = useMemo(() => deferredTerm.trim().toLowerCase(), [deferredTerm]);
 
-  const HighlightedText = ({ text }: { text: string }) => {
+  const highlight = (text: string) => {
     if (!highlightRegex || !text) return <>{text}</>;
     
     // 复用全局正则
@@ -210,8 +162,8 @@ const SearchModal: React.FC<SearchModalProps> = ({
     return (
       <>
         {parts.map((part, i) => 
-          part.toLowerCase() === normalizedHighlightTerm ? (
-            <span key={i} className="text-cyan-400 font-bold bg-cyan-950/60 px-0.5 rounded shadow-[0_0_8px_rgba(34,211,238,0.4)]">
+          part.toLowerCase() === term ? (
+            <span key={i} className="text-[var(--accent-cyan)] font-bold">
               {part}
             </span>
           ) : (
@@ -222,161 +174,108 @@ const SearchModal: React.FC<SearchModalProps> = ({
     );
   };
 
-  const crtVariants = {
-    initial: { scaleY: 0.005, scaleX: 0, opacity: 0 },
-    animate: { 
-      scaleY:[0.005, 0.005, 1], 
-      scaleX: [0, 1, 1], 
-      opacity:[1, 1, 1],
-      transition: { duration: 0.4, times:[0, 0.4, 1], ease: "anticipate" } 
-    },
-    exit: { 
-      scaleY: [1, 0.005, 0], 
-      scaleX: [1, 1, 0], 
-      opacity:[1, 1, 0],
-      transition: { duration: 0.3, times:[0, 0.6, 1], ease: "easeInOut" } 
-    }
+  const transitions = {
+    initial: { opacity: 0, y: -6 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -6 },
   };
 
-  return (
-    <div 
-      className="fixed inset-0 bg-[#050505]/80 backdrop-blur-md flex items-start justify-center pt-[15vh] z-[100]"
+  return createPortal(
+    <div
+      role="dialog" aria-modal="true" aria-label="Search posts"
+      onKeyDown={handleKeyDown}
+      className="fixed inset-0 bg-[rgb(3_7_14_/_82%)] backdrop-blur-md flex items-start justify-center pt-[10dvh] sm:pt-[15dvh] z-[200]"
       onClick={handleClose}
     >
       <style>{`
+        .search-input:focus-visible { outline: none; }
         .terminal-scrollbar::-webkit-scrollbar { width: 4px; }
         .terminal-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .terminal-scrollbar::-webkit-scrollbar-thumb { background: rgba(34,211,238,0.2); }
         .terminal-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(34,211,238,0.8); }
-        .scanlines-overlay {
-          background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
-          background-size: 100% 4px;
-        }
       `}</style>
 
       <motion.div 
         initial="initial"
         animate={isExiting ? "exit" : "animate"}
-        variants={crtVariants}
-        className="w-full max-w-3xl mx-4 bg-[#0a0a0a]/90 border border-cyan-900/50 shadow-[0_0_50px_rgba(6,182,212,0.15)] flex flex-col max-h-[70vh] relative overflow-hidden ring-1 ring-white/5"
+        variants={transitions}
+        transition={{ duration: reduced ? 0 : 0.16 }}
+        onAnimationComplete={() => { if (isExiting) onClose(); }}
+        className="site-panel relative mx-4 flex max-h-[80dvh] w-full max-w-3xl flex-col sm:max-h-[70dvh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute inset-0 pointer-events-none scanlines-overlay opacity-30 z-50" />
-        
-        <div className="flex items-center px-6 py-5 border-b border-cyan-900/30 bg-cyan-950/10 relative z-40">
-          <Terminal className="w-5 h-5 text-cyan-500 mr-4 animate-pulse" />
+        <div className="flex items-center gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-cyan-900/30 bg-cyan-950/10 relative z-40">
+          <Terminal className="w-5 h-5 shrink-0 text-cyan-400" />
           <input
             ref={inputRef}
             type="text"
             spellCheck={false}
-            placeholder="EXECUTE_QUERY..."
-            className="w-full bg-transparent text-xl font-mono text-cyan-50 placeholder:text-cyan-900/50 focus:outline-none tracking-widest caret-cyan-400"
+            aria-label="Search posts"
+            placeholder="Search posts…"
+            className="search-input min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-1 text-base sm:text-xl font-mono text-cyan-50 placeholder:text-[var(--text-low)] focus:border-cyan-400 focus:ring-0 tracking-wider caret-cyan-400"
             value={searchTerm}
             onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
+            role="combobox" aria-controls="search-results" aria-expanded={searchResults.length > 0}
+            aria-activedescendant={focusedIndex >= 0 ? `result-${focusedIndex}` : undefined}
           />
-          <div className="hidden sm:flex items-center gap-2 text-[10px] font-mono text-cyan-800">
-            <span className="border border-cyan-900/50 px-1.5 py-0.5 rounded">ESC</span>
-            <span>ABORT</span>
-          </div>
+          <button ref={closeRef} type="button" aria-label="Close search" onClick={handleClose} className="flex items-center gap-2 text-[10px] font-mono text-cyan-500 hover:text-cyan-200">
+            <X className="h-6 w-6 sm:hidden" />
+            <span className="hidden sm:block border border-cyan-900/50 px-1.5 py-0.5 rounded">ESC</span>
+          </button>
         </div>
 
-        {searchTerm !== deferredTerm && (
-           <div className="absolute top-16 left-0 w-full h-[1px] bg-cyan-500 animate-[pulse_0.5s_infinite] z-50" />
-        )}
-
-        {!isContentIndexReady && (
-          <div className="border-b border-cyan-900/20 bg-cyan-950/10 px-6 py-2 text-[10px] font-mono uppercase tracking-[0.24em] text-cyan-600">
-            Content index warming up. Title search is ready now; full-text results are still loading.
+        {(loading || failed) && (
+          <div className="border-b border-cyan-900/20 bg-cyan-950/10 px-6 py-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[var(--accent-muted)]">
+            {failed ? 'Full-text search unavailable. Showing title matches.' : 'Scanning full text…'}
           </div>
         )}
         
-        <div className="overflow-y-auto p-2 terminal-scrollbar bg-transparent relative z-40">
+        <motion.div layoutScroll className="overflow-y-auto empty:hidden p-2 terminal-scrollbar bg-transparent relative z-40">
           {searchResults.length > 0 ? (
-            <div className="space-y-1">
+            <div className="space-y-1" id="search-results" role="listbox" aria-label="Matching posts">
               {searchResults.map((result, index) => (
                 <div
-                  key={`${result.post.id}-${result.type}`}
+                  key={result.post.contentKey}
+                  id={`result-${index}`} role="option" aria-selected={focusedIndex === index}
                   ref={(el) => (resultRefs.current[index] = el)}
-                  className={cn(
-                    "group flex flex-col p-4 cursor-pointer transition-all duration-200 border-l-2",
-                    focusedIndex === index 
-                      ? "bg-cyan-950/30 border-cyan-400 shadow-[inset_0_0_20px_rgba(34,211,238,0.1)]" 
-                      : "border-transparent hover:bg-white/5"
-                  )}
-                  onClick={() => {
-                    navigate(`/posts/${result.post.contentKey}`);
-                    handleClose();
-                  }}
-                  onMouseEnter={() => setFocusedIndex(index)}
+                  className="relative isolate flex flex-col p-3 sm:p-4 cursor-pointer"
+                  onClick={() => openResult(result.post)}
+                  onMouseEnter={() => setFocusedKey(result.post.contentKey)}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-3">
-                        {result.type === 'title' ? (
-                            <Hash className={cn("w-4 h-4", focusedIndex === index ? "text-cyan-400" : "text-slate-600")} />
-                        ) : (
-                            <FileText className={cn("w-4 h-4", focusedIndex === index ? "text-cyan-400" : "text-slate-600")} />
-                        )}
-                        <span className={cn(
-                            "font-bold tracking-tight text-lg transition-colors font-serif",
-                            focusedIndex === index ? "text-white" : "text-slate-300"
-                        )}>
-                            <HighlightedText text={result.post.title} />
-                        </span>
-                    </div>
-                    
-                    <CornerDownLeft className={cn(
-                        "w-4 h-4 transition-opacity duration-300",
-                        focusedIndex === index ? "opacity-100 text-cyan-400" : "opacity-0"
-                    )} />
+                  {focusedIndex === index && (
+                    <SelectionIndicator
+                      id="search-result"
+                      className="inset-0 -z-10 border-l-2 border-cyan-400 bg-cyan-950/40"
+                    />
+                  )}
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <span className="min-w-0 text-base font-bold tracking-tight text-[var(--text-high)] [overflow-wrap:anywhere] sm:text-lg">
+                      <PostTitle post={result.post}>{highlight(result.post.title)}</PostTitle>
+                    </span>
+                    <CornerDownLeft aria-hidden className={cn("h-4 w-4 shrink-0 text-cyan-400", focusedIndex !== index && "invisible")} />
                   </div>
-
-                  <div className="pl-7 text-xs font-mono text-slate-500 leading-relaxed line-clamp-2 break-all">
-                     <span className={cn("select-none mr-2", focusedIndex === index ? "text-cyan-600" : "text-slate-700")}>
-                        {result.type === 'title' ? '>> DATA_DESC :' : '>> RAW_MATCH :'}
-                     </span>
-                     <HighlightedText text={result.excerpt} />
-                  </div>
-                  
-                  <div className="pl-7 mt-3 flex items-center gap-4 text-[9px] font-mono text-cyan-800 uppercase">
-                     <span>SYS_ID: {result.post.id}</span>
-                     <span>WEIGHT: {result.score.toFixed(2)}</span>
+                  <div className="line-clamp-2 text-sm leading-relaxed text-[var(--text-mid)] [overflow-wrap:anywhere]">
+                    {highlight(result.excerpt)}
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            deferredTerm && (
-                <div className="py-24 flex flex-col items-center justify-center text-cyan-900 font-mono">
-                    <div className="text-4xl mb-4 opacity-50 relative">
-                       NULL
-                       <div className="absolute inset-0 bg-red-500/20 mix-blend-color animate-pulse" />
-                    </div>
-                    <p className="tracking-widest">ERR_0x00: NO_ALLOCATION_FOUND</p>
-                </div>
+            term && !loading && !failed && (
+              <p className="py-10 text-center text-sm text-[var(--text-mid)]">No matching posts</p>
             )
           )}
-          
-          {!searchTerm && (
-            <div className="py-16 flex flex-col items-center justify-center text-cyan-900/60 font-mono text-xs">
-                <span className="animate-pulse mb-2">_</span>
-                AWAITING_KEYSTROKE_INPUT
-            </div>
-          )}
-        </div>
-        
-        <div className="px-6 py-2 bg-cyan-950/20 border-t border-cyan-900/30 flex justify-between items-center text-[9px] font-mono text-cyan-700 relative z-40">
-            <div className="flex items-center gap-4">
-               <span>NODES_FOUND: {searchResults.length}</span>
-               <span>RT_LATENCY: {searchTerm !== deferredTerm ? 'HIGH' : 'LOW'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-               <span>SYS.QUERY_ENGINE</span>
-               <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shadow-[0_0_5px_#06b6d4]" />
-            </div>
+        </motion.div>
+
+        <div className="flex justify-between gap-4 border-t border-[var(--line-soft)] px-5 py-3 text-xs text-[var(--text-low)] sm:px-6">
+          <span role="status">
+            {term ? `${searchResults.length} ${searchResults.length === 1 ? 'result' : 'results'}` : 'Search titles and full text'}
+          </span>
+          <span className="hidden sm:block">↑ ↓ Select &nbsp; ↵ Open</span>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

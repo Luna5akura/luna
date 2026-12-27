@@ -212,7 +212,7 @@ const applyParsedKifMove = (board: Board, hands: Hands, move: ParsedKifMove): { 
 };
 
 const isSameMoveRecord = (record: MoveRecord | undefined, move: ParsedKifMove): boolean =>
-  Boolean(record) &&
+  record !== undefined &&
   record.owner === move.owner &&
   record.piece === move.piece &&
   record.promotedBefore === move.promotedBefore &&

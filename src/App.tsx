@@ -1,21 +1,23 @@
 // src/App.tsx
-import { Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Outlet, ScrollRestoration, useLocation, useMatches, useNavigation } from "react-router-dom";
+import { localMotionPreview, supportsTransitions } from '@/lib/viewTransition';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { MotionConfig, useReducedMotionConfig } from 'framer-motion';
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { FontToggleProvider } from "@/context/FontToggleContext";
 import CustomCursor from "@/components/CustomCursor";
-import { shouldHideCustomCursor, shouldHideSiteChrome, siteRoutes } from "@/routes/siteRoutes";
 
 const DynamicCursor = () => {
-  const location = useLocation();
-  if (shouldHideCustomCursor(location.pathname)) return null;
+  const finePointer = useMediaQuery('(pointer: fine)');
+  const reduce = useReducedMotionConfig();
+  if (!finePointer || reduce) return null;
   return <CustomCursor />;
 };
 
-const RouteLoadingFallback = () => (
-  <div className="flex min-h-[50vh] w-full items-center justify-center px-6 py-16">
-    <div className="border border-cyan-900/40 bg-[#04070d]/90 px-6 py-4 font-mono text-[11px] uppercase tracking-[0.28em] text-cyan-500 shadow-[0_0_30px_rgba(0,0,0,0.45)]">
+export const RouteLoadingFallback = () => (
+  <div className="flex min-h-screen w-full items-center justify-center px-6 py-16">
+    <div className="font-mono text-xs uppercase tracking-widest text-[var(--accent-muted)]">
       Loading sector...
     </div>
   </div>
@@ -23,28 +25,40 @@ const RouteLoadingFallback = () => (
 
 function App() {
   const location = useLocation();
-  const hideSiteChrome = shouldHideSiteChrome(location.pathname);
+  const route = useMatches().at(-1)?.handle as { hideChrome?: boolean; hideCursor?: boolean } | undefined;
+  const navigation = useNavigation();
+  const systemReduce = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const previewMotion = localMotionPreview && ['/', '/warp', '/wit', '/wow'].includes(location.pathname);
+  const routeMotion = localMotionPreview || !systemReduce;
+  const loading = navigation.state === 'loading' && navigation.location.pathname !== location.pathname;
 
   return (
-    <FontToggleProvider>
-      <div className="flex flex-col w-full min-h-screen overflow-x-clip bg-[#02050A]">
-        {!hideSiteChrome && <Navbar />}
-        
-        <main className="flex-grow flex flex-col relative w-full">
-          <Suspense fallback={<RouteLoadingFallback />}>
-            <Routes>
-              {siteRoutes.map(({ path, Component }) => (
-                <Route key={path} path={path} element={<Component />} />
-              ))}
-            </Routes>
-          </Suspense>
-        </main>
-        
-        {!hideSiteChrome && <Footer />}
-      </div>
+    <MotionConfig reducedMotion={systemReduce && !previewMotion ? 'always' : 'never'}>
+      <FontToggleProvider>
+        <ScrollRestoration />
+        <div
+          data-motion-preview={previewMotion || undefined}
+          data-route-motion={routeMotion || undefined}
+          className="flex flex-col w-full min-h-screen overflow-x-clip bg-[var(--bg-void)]"
+        >
+          {!route?.hideChrome && <Navbar />}
 
-      <DynamicCursor />
-    </FontToggleProvider>
+          <main
+            key={location.pathname}
+            aria-busy={loading}
+            className="flex-grow flex flex-col relative w-full"
+            data-route-fade={routeMotion && !supportsTransitions || undefined}
+          >
+            <Outlet />
+          </main>
+
+          {loading && <div className="route-loading pointer-events-none fixed inset-x-0 top-0 z-[300]" role="status" aria-label="Loading page" />}
+          {!route?.hideChrome && <Footer />}
+        </div>
+
+        {!route?.hideCursor && <DynamicCursor />}
+      </FontToggleProvider>
+    </MotionConfig>
   );
 }
 

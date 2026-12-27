@@ -1,23 +1,9 @@
-import { flushSync } from 'react-dom';
+// Local previews keep transitions between pages even when desktop animations
+// are disabled. Article content still follows the system preference.
+export const localMotionPreview = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  && new URLSearchParams(window.location.search).get('motion') !== 'system';
 
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (callback: () => void) => void;
-};
+export const supportsTransitions = typeof document.startViewTransition === 'function';
 
-export const runViewTransition = (callback: () => void, options: { flush?: boolean } = {}) => {
-  const transitionDocument = document as ViewTransitionDocument;
-
-  if (!transitionDocument.startViewTransition) {
-    callback();
-    return;
-  }
-
-  transitionDocument.startViewTransition(() => {
-    if (options.flush) {
-      flushSync(callback);
-      return;
-    }
-
-    callback();
-  });
-};
+export const canTransition = () => supportsTransitions &&
+  (localMotionPreview || !window.matchMedia('(prefers-reduced-motion: reduce)').matches);

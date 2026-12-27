@@ -1,3 +1,4 @@
+import "../RandomFont.css";
 import { useMemo, useState } from "react";
 import { Copy, GalleryHorizontalEnd, Ratio, RotateCcw, Shuffle, Type, Wand2 } from "lucide-react";
 
@@ -62,30 +63,17 @@ interface PosterSpec {
   keywords: string[];
 }
 
-const FONT_CSS = `
-  @font-face { font-family: 'SparkGoodTiming'; src: url('/font/GOOD TIMING BD.OTF') format('opentype'); font-display: swap; }
-  @font-face { font-family: 'SparkRealityHyper'; src: url('/font/REALITY HYPER REGULAR.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkBostonCaps'; src: url('/font/BOSTON CAPS.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkHaseTop'; src: url('/font/A-OTF-HASETOPPOSTD-DEBOLD.OTF') format('opentype'); font-display: swap; }
-  @font-face { font-family: 'SparkPixel12'; src: url('/font/pixelFont12.ttf') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkAvenue'; src: url('/font/AVENUE DE MADISON.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkJasmin'; src: url('/font/JASMIN-REGULAR.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkFusionPixel'; src: url('/font/FUSION-PIXEL-10PX-PROPORTIONAL-ZH_HANS.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkRuiSu'; src: url('/font/方正字汇-锐速体 简.TTF') format('truetype'); font-display: swap; }
-  @font-face { font-family: 'SparkSongKai'; src: url('/font/FZSTK.TTF') format('truetype'); font-display: swap; }
-`;
-
 const FONTS: FontSpec[] = [
-  { id: "good-timing", name: "Good Timing", family: "SparkGoodTiming, Arial Black, sans-serif", tone: "technical wide sans" },
-  { id: "reality-hyper", name: "Reality Hyper", family: "SparkRealityHyper, Arial Black, sans-serif", tone: "compressed display" },
-  { id: "boston", name: "Boston Caps", family: "SparkBostonCaps, Georgia, serif", tone: "tall poster caps" },
-  { id: "hase", name: "HaseTop Post", family: "SparkHaseTop, Arial Black, sans-serif", tone: "heavy geometric" },
-  { id: "pixel", name: "Pixel 12", family: "SparkPixel12, monospace", tone: "pixel annotation" },
-  { id: "avenue", name: "Avenue de Madison", family: "SparkAvenue, Georgia, serif", tone: "ornamental italic" },
-  { id: "jasmin", name: "Jasmin", family: "SparkJasmin, Georgia, serif", tone: "condensed serif" },
-  { id: "fusion", name: "Fusion Pixel ZH", family: "SparkFusionPixel, system-ui, sans-serif", tone: "bilingual pixel" },
-  { id: "ruisu", name: "FangZheng RuiSu", family: "SparkRuiSu, system-ui, sans-serif", tone: "sharp Chinese display" },
-  { id: "songkai", name: "FangZheng SongKai", family: "SparkSongKai, Georgia, serif", tone: "editorial Chinese serif" },
+  { id: "good-timing", name: "Good Timing", family: "GoodTiming, Arial Black, sans-serif", tone: "technical wide sans" },
+  { id: "reality-hyper", name: "Reality Hyper", family: "RealityHyper, Arial Black, sans-serif", tone: "compressed display" },
+  { id: "boston", name: "Boston Caps", family: "BostonCaps, Georgia, serif", tone: "tall poster caps" },
+  { id: "hase", name: "HaseTop Post", family: "AOTFHaseTopPostD, Arial Black, sans-serif", tone: "heavy geometric" },
+  { id: "pixel", name: "Pixel 12", family: "PixelFont12, monospace", tone: "pixel annotation" },
+  { id: "avenue", name: "Avenue de Madison", family: "AvenueMadison, Georgia, serif", tone: "ornamental italic" },
+  { id: "jasmin", name: "Jasmin", family: "Jasmin, Georgia, serif", tone: "condensed serif" },
+  { id: "fusion", name: "Fusion Pixel ZH", family: "FusionPixelZH, system-ui, sans-serif", tone: "bilingual pixel" },
+  { id: "ruisu", name: "FangZheng RuiSu", family: "FangZhengRuiSuTi, system-ui, sans-serif", tone: "sharp Chinese display" },
+  { id: "songkai", name: "FangZheng SongKai", family: "FangZhengSongTiKai, Georgia, serif", tone: "editorial Chinese serif" },
 ];
 
 const FONT_MAP = Object.fromEntries(FONTS.map((font) => [font.id, font])) as Record<string, FontSpec>;
@@ -846,7 +834,6 @@ export default function SparkEngine() {
 
   return (
     <div className="relative min-h-[calc(100vh-88px)] overflow-hidden bg-[#070808] text-white">
-      <style>{FONT_CSS}</style>
       <div className="absolute inset-0 bg-[linear-gradient(180deg,#080909_0%,#111314_52%,#050505_100%)]" />
       <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "64px 64px" }} />
 

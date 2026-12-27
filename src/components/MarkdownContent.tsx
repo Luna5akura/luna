@@ -1,77 +1,25 @@
 // src/components/MarkdownContent.tsx
-import { useEffect, useRef, ReactNode } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { scrollToArticleAnchor } from '@/lib/articleNavigation';
 import { motion, useScroll, useSpring } from 'framer-motion';
 
 interface MarkdownContentProps {
   content: string;
-  children?: ReactNode;
 }
 
-// 全局模板（保持 O(1) 克隆优势）
-const terminalHeaderTemplate = document.createElement('template');
-terminalHeaderTemplate.innerHTML = `
-  <div class="terminal-header absolute top-0 left-0 w-full h-9 bg-[#02040a]/95 border-b border-[#0ea5e9]/30 flex items-center justify-between px-4 select-none backdrop-blur-md z-10 shadow-[0_2px_8px_-2px_rgba(14,165,233,0.15)]">
-    <div class="flex gap-2 items-center">
-      <div class="w-3 h-3 rounded-full bg-red-500/90 shadow-[0_0_6px_#ef4444]"></div>
-      <div class="w-3 h-3 rounded-full bg-yellow-500/90 shadow-[0_0_6px_#eab308]"></div>
-      <div class="w-3 h-3 rounded-full bg-emerald-500/90 shadow-[0_0_6px_#10b981]"></div>
-    </div>
-    <div class="flex items-center gap-3 text-[10px] font-mono text-[#0ea5e9]/70 uppercase tracking-[1.5px]">
-      <span class="process-id">PROCESS_0x00</span>
-      <div class="w-px h-3 bg-[#0ea5e9]/40"></div>
-      <span class="inline-flex items-center gap-1">
-        <span class="relative flex h-2 w-2">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0ea5e9] opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-[#0ea5e9]"></span>
-        </span>
-        LIVE
-      </span>
-    </div>
-  </div>
-`;
-
-const smoothScrollTo = (targetY: number, duration: number = 800) => {
-  const startY = window.scrollY;
-  const difference = targetY - startY;
-  let startTime: number | null = null;
-  const step = (currentTime: number) => {
-    if (!startTime) startTime = currentTime;
-    const progress = Math.min((currentTime - startTime) / duration, 1);
-    const ease = 1 - Math.pow(1 - progress, 5); // easeOutQuint
-    window.scrollTo(0, startY + difference * ease);
-    if (progress < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-};
-
-export const MarkdownContent = ({ content, children }: MarkdownContentProps) => {
+export const MarkdownContent = memo(({ content }: MarkdownContentProps) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 25, mass: 0.5 });
 
-  // 代码块终端化（保持极致性能）
   useEffect(() => {
-    if (!containerRef.current) return;
     const container = containerRef.current;
-    const preElements = container.querySelectorAll('pre:not([data-sys-injected])');
-
-    preElements.forEach((pre, index) => {
-      const preElement = pre as HTMLElement;
-      preElement.setAttribute('data-sys-injected', 'true');
-      preElement.style.position = 'relative';
-      preElement.style.paddingTop = '2.75rem';
-      preElement.classList.add('sys-code-block');
-
-      const headerNode = terminalHeaderTemplate.content.cloneNode(true) as DocumentFragment;
-      const hexIndex = `0x${index.toString(16).toUpperCase().padStart(2, '0')}`;
-      const processIdNode = headerNode.querySelector('.process-id');
-      if (processIdNode) processIdNode.textContent = `PROCESS_${hexIndex}`;
-      preElement.appendChild(headerNode);
-    });
-
+    if (!container) return;
     // 外部链接
     const aElements = container.querySelectorAll('a[href^="http"]:not(.external-cyber-link)');
     aElements.forEach(a => {
@@ -84,6 +32,7 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
   // 段落揭示（升级为更柔和的数据流效果，包含表格支持）
   useEffect(() => {
     if (!containerRef.current) return;
+    if (reduceMotion) return;
     const elements = containerRef.current.querySelectorAll(
       'p, h1, h2, h3, h4, li, blockquote, img, table, pre'
     );
@@ -96,11 +45,11 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
           }
         });
       },
-      { rootMargin: "0px 0px -40px 0px", threshold: 0.15 }
+      { rootMargin: "0px 0px -40px 0px", threshold: 0 }
     );
     elements.forEach(el => observer.observe(el));
     return () => observer.disconnect();
-  }, [content]);
+  }, [content, reduceMotion]);
 
   // 内部链接处理（保持原有极致优化）
   useEffect(() => {
@@ -113,27 +62,30 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
       const href = target.getAttribute('href');
       if (href?.startsWith('#') && !href.startsWith('#/')) {
         e.preventDefault();
-        const id = href.slice(1);
+        let id = href.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch {
+          // A literal percent sign can be part of an anchor.
+        }
         const element = document.getElementById(id);
         if (element) {
-          const targetY = element.getBoundingClientRect().top + window.scrollY - 100;
-          smoothScrollTo(targetY, 800);
-
           // GPU 友好高亮
-          element.animate([
+          if (!reduceMotion) element.animate([
             { filter: 'brightness(2.5)', transform: 'translateX(12px)', textShadow: '0 0 20px #22d3ee' },
             { filter: 'brightness(1)', transform: 'translateX(0)', textShadow: '0 0 0 transparent' }
           ], { duration: 1100, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
 
           const params = new URLSearchParams(location.search);
           params.set('scrollTo', id);
-          navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+          if (params.toString() === location.search.slice(1)) scrollToArticleAnchor(element);
+          else navigate(`${location.pathname}?${params.toString()}`, { replace: true, preventScrollReset: true, state: location.state });
         }
       }
     };
     container.addEventListener('click', handleInternalLinks);
     return () => container.removeEventListener('click', handleInternalLinks);
-  }, [location, navigate]);
+  }, [location, navigate, reduceMotion]);
 
   // URL 参数滚动
   useEffect(() => {
@@ -141,7 +93,7 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
     const scrollToId = params.get('scrollTo');
     if (scrollToId) {
       const element = document.getElementById(scrollToId);
-      if (element) smoothScrollTo(element.getBoundingClientRect().top + window.scrollY - 100, 1000);
+      if (element) scrollToArticleAnchor(element);
     }
   }, [location.search]);
 
@@ -151,6 +103,7 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
         .markdown-sys-container {
           font-family: 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
           color: #cbd5e1;
+          overflow-wrap: anywhere;
           line-height: 1.85;
           font-size: 1.05rem;
         }
@@ -160,12 +113,13 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
         .markdown-sys-container h1,
         .markdown-sys-container h2,
         .markdown-sys-container h3 {
-          font-family: 'JetBrains Mono', monospace;
-          color: #f1f5f9;
+          font-family: var(--font-mono);
+          color: var(--text-high);
           font-weight: 700;
-          letter-spacing: -0.04em;
+          letter-spacing: -0.025em;
           position: relative;
-          padding-left: 1.75rem;
+          padding-left: 0.85em;
+          line-height: 1.3;
         }
         .markdown-sys-container h1,
         .markdown-sys-container h2 {
@@ -177,16 +131,19 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
           margin-top: 2.4rem;
           margin-bottom: 0.9rem;
         }
-        .markdown-sys-container h2::before,
-        .markdown-sys-container h3::before {
-          content: '◉';
+        .markdown-sys-container > :is(h1,h2,h3):first-child,
+        .markdown-sys-container > div:first-child > :first-child { margin-top: 0; }
+        .markdown-sys-container :is(h1,h2,h3)::before {
+          content: "";
           position: absolute;
+          top: 0.48em;
           left: 0;
-          color: #0ea5e9;
-          opacity: 0.6;
-          font-size: 0.85em;
+          width: 0.32em;
+          height: 0.32em;
+          border: 1px solid var(--accent-cyan);
         }
-        .markdown-sys-container h1::before { content: '◆'; }
+        .markdown-sys-container h1::before { background: var(--accent-cyan); }
+        .markdown-sys-container h3::before { height: 1px; top: 0.65em; border-width: 1px 0 0; }
         .markdown-sys-container p,
         .markdown-sys-container li {
           letter-spacing: 0.01em;
@@ -202,20 +159,29 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
           margin: 3rem 0;
         }
 
-        /* 代码块增强 */
-        .sys-code-block {
-          background: #02040a !important;
-          border: 1px solid rgba(14, 165, 233, 0.25);
-          border-radius: 6px;
-          overflow: hidden;
-          box-shadow: 
-            0 10px 30px -10px rgba(0,0,0,0.9),
-            inset 0 1px 0 rgba(255,255,255,0.05);
-        }
-        .terminal-header { 
-          box-shadow: 0 1px 0 rgba(14,165,233,0.15) inset; 
+        .markdown-sys-container pre {
+          background: var(--bg-void);
+          border: 1px solid var(--line-soft);
+          overflow-x: auto;
         }
 
+        .markdown-sys-container [id] { scroll-margin-top: 5rem; }
+        .markdown-sys-container [data-jump] { transition: none; }
+        .markdown-sys-container img { max-width: 100%; height: auto; margin-inline: auto; }
+        @media screen {
+          .markdown-sys-container .math-section {
+            content-visibility: auto;
+            contain-intrinsic-block-size: auto var(--wide-height);
+          }
+          .markdown-sys-container .math-section > :first-child { margin-top: 0; }
+          .markdown-sys-container .math-section > :last-child { margin-bottom: 0; }
+        }
+        @media screen and (max-width: 767px) {
+          .markdown-sys-container .math-section {
+            contain-intrinsic-block-size: auto var(--narrow-height);
+          }
+        }
+        @media screen and (prefers-reduced-motion: no-preference) {
         /* 段落揭示 - 数据流效果 */
         .markdown-sys-container p:not(.sys-reveal-visible),
         .markdown-sys-container h1:not(.sys-reveal-visible),
@@ -234,49 +200,60 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
         .sys-reveal-visible {
           opacity: 1;
           transform: translateY(0);
-          will-change: opacity, transform;
           transition: 
             opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
             transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* 选中文本 - 数据泄露感 */
-        .markdown-sys-container ::selection {
-          background: rgba(14, 165, 233, 0.35);
-          color: #fff;
-          text-shadow: 0 0 12px rgba(14, 165, 233, 0.9);
+        }
+        @media (max-width: 767px) {
+          .markdown-sys-container { font-size: 1rem; }
+          .markdown-sys-container h1 { font-size: clamp(1.45rem, 6.4vw, 2rem); }
+          .markdown-sys-container h2 { font-size: 1.3rem; }
+          .markdown-sys-container h3 { font-size: 1.1rem; }
+          .markdown-sys-container :is(h1, h2, h3) { padding-left: 1.25rem; line-height: 1.28; }
         }
 
         .external-cyber-link {
-          color: #22d3ee;
+          color: var(--accent-cyan);
           text-decoration: none;
-          border-bottom: 1px dashed rgba(14, 165, 233, 0.4);
+          border-bottom: 1px dashed rgba(66, 220, 238, 0.4);
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .external-cyber-link:hover {
           border-bottom-style: solid;
-          text-shadow: 0 0 12px #22d3ee;
-          background: rgba(14, 165, 233, 0.08);
+          background: rgba(66, 220, 238, 0.08);
         }
 
         /* ==================== 表格赛博终端风格 ==================== */
+        .markdown-sys-container :not(.katex-display) > .katex {
+          display: inline-block;
+          max-width: 100%;
+          vertical-align: middle;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+        .markdown-sys-container .katex-display,
+        .markdown-sys-container .table-scroll {
+          overflow-x: auto;
+          overflow-y: hidden;
+          padding-block: 0.25em;
+        }
         .markdown-sys-container table {
+          overflow-wrap: normal;
           width: 100%;
           border-collapse: collapse;
-          background: #02040a !important;
-          border: 1px solid rgba(14, 165, 233, 0.25);
-          border-radius: 6px;
-          overflow: hidden;
-          box-shadow:
-            0 10px 30px -10px rgba(0, 0, 0, 0.9),
-            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+          background: var(--bg-void) !important;
+          border: 1px solid rgba(66, 220, 238, 0.25);
+          border-radius: 2px;
+          overflow-x: auto;
           margin: 2.5rem 0;
         }
 
         .markdown-sys-container th,
         .markdown-sys-container td {
-          padding: 1rem 1.25rem;
-          border-bottom: 1px solid rgba(14, 165, 233, 0.15);
+          padding: clamp(0.6rem, 2vw, 1rem) clamp(0.75rem, 2vw, 1.25rem);
+          border-bottom: 1px solid rgba(66, 220, 238, 0.15);
           text-align: left;
           vertical-align: top;
           font-size: 1.02rem;
@@ -284,10 +261,10 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
         }
 
         .markdown-sys-container th {
-          background: rgba(14, 165, 233, 0.08);
-          font-family: 'JetBrains Mono', monospace;
+          background: rgba(66, 220, 238, 0.08);
+          font-family: var(--font-mono);
           font-weight: 600;
-          color: #f1f5f9;
+          color: var(--text-high);
           text-transform: uppercase;
           letter-spacing: 0.5px;
           font-size: 0.95rem;
@@ -298,7 +275,7 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
         }
 
         .markdown-sys-container tr:hover {
-          background: rgba(14, 165, 233, 0.06);
+          background: rgba(66, 220, 238, 0.06);
         }
 
         /* 表格内多行 <br> 增强可读性 */
@@ -310,13 +287,17 @@ export const MarkdownContent = ({ content, children }: MarkdownContentProps) => 
       `}</style>
 
       <motion.div
-        style={{ scaleX }}
-        className="fixed top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#0ea5e9] to-transparent origin-left z-[9999] shadow-[0_0_15px_#22d3ee] pointer-events-none will-change-transform"
+        style={{ scaleX: reduceMotion ? scrollYProgress : scaleX }}
+        className="fixed top-0 left-0 w-full h-[2px] bg-[var(--accent-cyan)] origin-left z-[90] pointer-events-none will-change-transform"
       />
 
-      <div className="markdown-sys-container relative w-full max-w-none" ref={containerRef}>
-        {children}
-      </div>
+      {/* Only HTML rendered by scripts/articles.ts from the local post collection. */}
+      <div
+        className="markdown-sys-container relative w-full max-w-none"
+        ref={containerRef}
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
     </>
   );
-};
+});
+MarkdownContent.displayName = 'MarkdownContent';

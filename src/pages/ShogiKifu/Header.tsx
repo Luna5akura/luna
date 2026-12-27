@@ -8,9 +8,9 @@ type HeaderProps = {
 };
 
 export const Header = ({ nextPlayer, moveNumber, nodeCount }: HeaderProps) => (
-  <header className="shogi-header">
+  <header className="shogi-header relative">
     <div>
-      <p className="shogi-kicker">SHOGI WORKSPACE / KIFU</p>
+      <p className="shogi-kicker site-label">SHOGI WORKSPACE / KIFU</p>
       <h1>诘将棋棋谱室</h1>
     </div>
     <div className="shogi-status-strip" aria-label="current shogi status">

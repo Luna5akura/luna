@@ -1,40 +1,31 @@
-import { lazy } from "react";
-import type { ComponentType, LazyExoticComponent } from "react";
-import Home from "@/pages/Home";
-
-type RouteComponent = ComponentType | LazyExoticComponent<ComponentType>;
-
-export type SiteRoute = {
-  path: string;
-  Component: RouteComponent;
-  hideChrome?: boolean;
-  hideCursor?: boolean;
-};
+import type { ComponentType } from 'react';
+import type { RouteObject } from 'react-router-dom';
+import Home from '@/pages/Home';
 
 export type NavRoute = {
   label: string;
   path: string;
 };
 
-const warpPage = lazy(() => import("@/pages/Warp"));
-const wowPage = lazy(() => import("@/pages/Wow"));
-const witPage = lazy(() => import("@/pages/Wit"));
-const lifecodePage = lazy(() => import("@/pages/Lifecode"));
-const sparkPage = lazy(() => import("@/pages/Spark"));
-const randomFontPage = lazy(() => import("@/pages/RandomFont"));
-const shogiKifuPage = lazy(() => import("@/pages/ShogiKifu"));
-const postDetailsPage = lazy(() => import("@/pages/PostDetails"));
+// Route modules resolve before the router captures the incoming page.
+const page = (load: () => Promise<{ default: ComponentType }>) =>
+  async () => ({ Component: (await load()).default });
 
-export const siteRoutes: SiteRoute[] = [
+export const siteRoutes: RouteObject[] = [
   { path: "/", Component: Home },
-  { path: "/warp", Component: warpPage },
-  { path: "/wow", Component: wowPage },
-  { path: "/wit", Component: witPage },
-  { path: "/lifecode", Component: lifecodePage },
-  { path: "/spark", Component: sparkPage, hideChrome: true, hideCursor: true },
-  { path: "/random-font", Component: randomFontPage },
-  { path: "/shogi", Component: shogiKifuPage, hideCursor: true },
-  { path: "/posts/*", Component: postDetailsPage },
+  { path: "/warp", lazy: page(() => import("@/pages/Warp")) },
+  { path: "/wit", lazy: page(() => import("@/pages/Wit")) },
+  { path: "/wow", lazy: page(() => import("@/pages/Wow")) },
+  { path: "/lifecode", lazy: page(() => import("@/pages/Lifecode")) },
+  { path: "/spark", lazy: page(() => import("@/pages/Spark")), handle: { hideChrome: true, hideCursor: true } },
+  { path: "/random-font", lazy: page(() => import("@/pages/RandomFont")) },
+  { path: "/shogi", lazy: page(() => import("@/pages/ShogiKifu")), handle: { hideCursor: true } },
+  {
+    path: "/posts/*",
+    lazy: page(() => import("@/pages/PostDetails")),
+    loader: async ({ params }) => (await import('@/lib/loadPost')).loadPost(params['*']),
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['*'] !== nextParams['*'],
+  },
 ];
 
 export const navRoutes: NavRoute[] = [
@@ -44,17 +35,3 @@ export const navRoutes: NavRoute[] = [
   { label: "Wow", path: "/wow" },
   { label: "Shogi", path: "/shogi" },
 ];
-
-const getCurrentRoute = (pathname: string) => {
-  return siteRoutes.find((route) => {
-    if (route.path.endsWith("/*")) {
-      return pathname.startsWith(route.path.slice(0, -1));
-    }
-
-    return route.path === pathname;
-  });
-};
-
-export const shouldHideSiteChrome = (pathname: string) => Boolean(getCurrentRoute(pathname)?.hideChrome);
-
-export const shouldHideCustomCursor = (pathname: string) => Boolean(getCurrentRoute(pathname)?.hideCursor);

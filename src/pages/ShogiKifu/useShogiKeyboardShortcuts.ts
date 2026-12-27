@@ -10,7 +10,7 @@ type ShortcutParams = {
   nodes: Record<string, KifuNode>;
   pendingPromotion: PendingPromotion | null;
   selectedBoardPiece: ShogiPiece | null;
-  cancelTransient: () => void;
+  clearTransient: () => void;
   deleteCurrentNode: () => void;
   recordPendingPromotion: (promote: boolean) => void;
   removeSelectedPiece: () => void;
@@ -35,7 +35,7 @@ export const useShogiKeyboardShortcuts = ({
   nodes,
   pendingPromotion,
   selectedBoardPiece,
-  cancelTransient,
+  clearTransient,
   deleteCurrentNode,
   recordPendingPromotion,
   removeSelectedPiece,
@@ -68,7 +68,7 @@ export const useShogiKeyboardShortcuts = ({
         }
         if (key === "escape") {
           event.preventDefault();
-          cancelTransient();
+          clearTransient();
         }
         return;
       }
@@ -128,7 +128,7 @@ export const useShogiKeyboardShortcuts = ({
           break;
         case "escape":
           event.preventDefault();
-          cancelTransient();
+          clearTransient();
           break;
         case "delete":
           if (mode === "setup" && selectedBoardPiece) {
@@ -147,7 +147,7 @@ export const useShogiKeyboardShortcuts = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    cancelTransient,
+    clearTransient,
     currentId,
     currentNode,
     deleteCurrentNode,

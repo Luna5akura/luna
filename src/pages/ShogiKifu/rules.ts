@@ -115,8 +115,8 @@ const isKingInCheck = (board: Board, owner: Player): boolean => {
 
   return board.some(
     (piece, index) =>
-      Boolean(piece) &&
-      piece?.owner !== owner &&
+      piece !== null &&
+      piece.owner !== owner &&
       isLegalPieceMove(board, piece, index, kingIndex),
   );
 };

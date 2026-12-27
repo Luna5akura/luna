@@ -240,7 +240,7 @@ const BlogPost: React.FC<BlogPostProps> = ({ post }) => {
               className="mt-6 text-slate-500 text-xs md:text-sm font-mono leading-relaxed max-w-2xl line-clamp-2 group-hover:text-cyan-100/70 transition-colors p-4 bg-cyan-950/20 border-l-2 border-cyan-900/50 group-hover:border-cyan-400" 
               style={{ transform: "translateZ(30px)" }}
             >
-              <ZeroRenderDecryptor text={post.excerpt} isHovered={isHovered} />
+              <ZeroRenderDecryptor text={post.excerpt ?? post.category} isHovered={isHovered} />
             </div>
 
             <div className="mt-8 flex items-center justify-between text-slate-500 group-hover:text-cyan-400 transition-colors w-full" style={{ transform: "translateZ(50px)" }}>

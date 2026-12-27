@@ -27,12 +27,6 @@ const normalizeDate = (value, fallbackDate) => {
   return fallbackDate;
 };
 
-const buildExcerpt = (content) => {
-  const compact = content.replace(/\s+/g, ' ').trim();
-  if (!compact) return 'No excerpt available.';
-  return compact.length > 150 ? `${compact.slice(0, 150)}...` : compact;
-};
-
 const walkMarkdownFiles = async (dir) => {
   const entries = (await fs.readdir(dir, { withFileTypes: true })).sort((a, b) =>
     a.name.localeCompare(b.name, 'en')
@@ -63,7 +57,7 @@ const main = async () => {
     markdownFiles.map(async (filePath) => {
       const raw = await fs.readFile(filePath, 'utf8');
       const stats = await fs.stat(filePath);
-      const { data, content } = matter(raw);
+      const { data } = matter(raw);
       const relativePath = path.relative(postsDir, filePath).replace(/\\/g, '/');
       const contentKey = relativePath.replace(/\.md$/, '');
       const pathParts = contentKey.split('/');
@@ -72,7 +66,8 @@ const main = async () => {
       return {
         title: data.title || toTitleCase(pathParts[pathParts.length - 1] || contentKey),
         date: normalizeDate(data.date, fallbackDate),
-        excerpt: data.excerpt || buildExcerpt(content),
+        // The search worker derives previews from the body only when queried.
+        excerpt: data.excerpt,
         contentKey,
         author: data.author || 'Anonymous',
         category: data.category || pathParts[0] || 'Uncategorized',

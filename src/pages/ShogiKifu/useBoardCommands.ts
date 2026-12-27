@@ -1,4 +1,4 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { PLAYER_META, PROMOTABLE } from "./constants";
 import { buildNotation } from "./kifu";
 import { cloneBoard, cloneHands, createEmptyBoard, createEmptyHands, makePiece } from "./model";
@@ -40,7 +40,7 @@ type BoardCommandParams = {
 };
 
 const isSameMove = (record: MoveRecord | undefined, draft: Omit<MoveRecord, "notation">): boolean =>
-  Boolean(record) &&
+  record !== undefined &&
   record.owner === draft.owner &&
   record.piece === draft.piece &&
   record.promotedBefore === draft.promotedBefore &&
@@ -70,10 +70,10 @@ export const useBoardCommands = ({
   setSetupOwner,
   setSetupPromoted,
 }: BoardCommandParams) => {
-  const clearTransient = () => {
+  const clearTransient = useCallback(() => {
     setSelection(null);
     setPendingPromotion(null);
-  };
+  }, [setSelection, setPendingPromotion]);
 
   const createRuntimePiece = (kind: PieceKind, owner: Player, promoted = false): ShogiPiece => {
     serialRef.current += 1;
@@ -187,7 +187,7 @@ export const useBoardCommands = ({
     if (selection.index === index) return clearTransient();
 
     const moving = board[selection.index];
-    if (piece?.owner === moving?.owner) {
+    if (piece && piece.owner === moving?.owner) {
       if (piece.owner === nextPlayer) {
         setSelection({ source: "board", index });
         return void setPendingPromotion(null);

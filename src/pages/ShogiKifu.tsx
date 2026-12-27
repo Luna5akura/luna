@@ -1,4 +1,5 @@
 import React from "react";
+import { textureUrl } from "./ShogiKifu/artwork";
 import { BoardPanel } from "./ShogiKifu/BoardPanel";
 import { Header } from "./ShogiKifu/Header";
 import { MobileKifuBar } from "./ShogiKifu/MobileKifuBar";
@@ -9,12 +10,17 @@ import { useShogiKifuController } from "./ShogiKifu/useShogiKifuController";
 import { useShogiKeyboardShortcuts } from "./ShogiKifu/useShogiKeyboardShortcuts";
 import "./ShogiKifu/styles.css";
 
+const textures = {
+  '--board-texture': `url("${textureUrl('board/wood-normal.png')}")`,
+  '--tray-texture': `url("${textureUrl('board/wood-bright.png')}")`,
+} as React.CSSProperties;
+
 const ShogiKifu: React.FC = () => {
   const shogi = useShogiKifuController();
   useShogiKeyboardShortcuts(shogi);
 
   return (
-    <section className="shogi-page relative min-h-dvh overflow-hidden px-2 pb-24 pt-5 text-slate-100 sm:px-4 md:px-8 md:pb-20 md:pt-40">
+    <section style={textures} className="shogi-page relative min-h-dvh overflow-hidden px-2 pb-24 pt-5 text-slate-100 sm:px-4 md:px-8 md:pb-20 md:pt-40">
       <div className="shogi-scanline" aria-hidden="true" />
       <div className="shogi-grid-glow" aria-hidden="true" />
 

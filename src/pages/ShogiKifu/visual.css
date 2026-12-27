@@ -1,11 +1,11 @@
 .shogi-page {
-  --shogi-ink: #e7ece8;
-  --shogi-muted: #9ca9a4;
-  --shogi-line: rgba(177, 198, 190, 0.18);
-  --shogi-line-strong: rgba(118, 190, 175, 0.52);
-  --shogi-teal: #7dd3b5;
-  --shogi-rose: #f2a7a7;
-  background: #101617;
+  --shogi-ink: var(--text-high);
+  --shogi-muted: var(--text-mid);
+  --shogi-line: var(--line-soft);
+  --shogi-line-strong: var(--line-cyan);
+  --shogi-teal: var(--accent-cyan);
+  --shogi-rose: #fda4af;
+  background: var(--page-fill);
   color: var(--shogi-ink);
 }
 
@@ -17,8 +17,9 @@
 .shogi-header,
 .shogi-panel {
   border-color: var(--shogi-line);
-  background: #182123;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.2);
+  background: var(--panel-fill);
+  box-shadow: var(--panel-shadow);
+  border-radius: 2px;
   backdrop-filter: none;
 }
 
@@ -34,7 +35,7 @@
 
 .shogi-header h1,
 .shogi-panel-head h2 {
-  color: #f0f4ef;
+  color: var(--text-high);
   text-shadow: none;
 }
 
@@ -51,7 +52,7 @@
 
 .shogi-status-strip span {
   border-color: var(--shogi-line);
-  background: #11191b;
+  background: var(--surface-0);
   color: var(--shogi-muted);
   border-radius: 3px;
 }
@@ -80,7 +81,7 @@
 .shogi-icon-button,
 .shogi-mini-button {
   border-color: var(--shogi-line);
-  background: #11191b;
+  background: var(--surface-0);
   color: var(--shogi-muted);
   box-shadow: none;
 }
@@ -89,8 +90,8 @@
 .shogi-mini-button:hover:not(:disabled),
 .shogi-icon-button.is-active {
   border-color: var(--shogi-line-strong);
-  background: #1d3431;
-  color: #d6f5e6;
+  background: var(--surface-2);
+  color: var(--accent-cyan-bright);
   box-shadow: none;
 }
 
@@ -139,15 +140,15 @@
 
 .shogi-rule-bar {
   border-color: var(--shogi-line);
-  background: #11191b;
-  color: #cfe5dc;
+  background: var(--surface-0);
+  color: var(--text-high);
   letter-spacing: 0.03em;
 }
 
 .shogi-promotion-actions button {
-  border-color: rgba(202, 168, 106, 0.42);
-  background: #3f2b19;
-  color: #f3dfaf;
+  border-color: var(--shogi-line-strong);
+  background: var(--surface-2);
+  color: var(--accent-cyan-bright);
 }
 
 .shogi-hands {
@@ -158,7 +159,7 @@
   border-color: var(--shogi-line);
   background-image:
     linear-gradient(90deg, rgba(72, 40, 15, 0.14), transparent 36%, rgba(72, 40, 15, 0.18)),
-    url("/shogi/board/wood-bright.png");
+    var(--tray-texture);
   background-size: auto, cover;
   box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.22), 0 0.35rem 0.65rem rgba(32, 18, 7, 0.18);
 }
@@ -180,8 +181,8 @@
 }
 
 .shogi-current-move {
-  border-color: rgba(125, 211, 181, 0.34);
-  background: #1d3431;
+  border-color: var(--line-cyan);
+  background: var(--surface-2);
 }
 
 .shogi-current-move span,
@@ -196,7 +197,7 @@
 .shogi-route-list em,
 .shogi-choice-list em,
 .shogi-route-title strong {
-  color: #d8bd7c;
+  color: var(--accent-muted);
   letter-spacing: 0.04em;
 }
 
@@ -222,7 +223,7 @@
 }
 
 .shogi-route-list {
-  border-left-color: rgba(125, 211, 181, 0.3);
+  border-left-color: var(--line-cyan);
 }
 
 .shogi-route-list button,
@@ -231,8 +232,8 @@
 .shogi-library-list button,
 .shogi-line-list button {
   border-color: var(--shogi-line);
-  background: #121a1c;
-  color: #d7e0db;
+  background: var(--surface-0);
+  color: var(--text-high);
 }
 
 .shogi-route-list button:hover,
@@ -245,7 +246,7 @@
 .shogi-line-list button:hover,
 .shogi-line-list button.is-active {
   border-color: var(--shogi-line-strong);
-  background: #1d3431;
+  background: var(--surface-2);
 }
 
 .shogi-route-list button.is-active::before {
@@ -254,34 +255,34 @@
 }
 
 .shogi-branch-breadcrumbs button {
-  border-color: rgba(202, 168, 106, 0.3);
-  background: #2a2118;
-  color: #f1d494;
+  border-color: var(--shogi-line);
+  background: var(--surface-0);
+  color: var(--text-mid);
 }
 
 .shogi-choice-list button.is-active,
 .shogi-line-list button.is-active {
-  border-color: rgba(202, 168, 106, 0.62);
-  background: #3a2b1c;
+  border-color: var(--accent-cyan);
+  background: var(--surface-2);
 }
 
 .shogi-comment-box textarea,
 .shogi-kif-preview {
   border-color: var(--shogi-line);
-  background: #11191b;
-  color: #d7e7df;
+  background: var(--surface-0);
+  color: var(--text-high);
 }
 
 .shogi-comment-box textarea::placeholder {
-  color: #71807a;
+  color: var(--text-low);
 }
 
 .shogi-segmented button,
 .shogi-action-grid button,
 .shogi-export-actions button {
   border-color: var(--shogi-line);
-  background: #11191b;
-  color: #cbd8d2;
+  background: var(--surface-0);
+  color: var(--text-mid);
   letter-spacing: 0.03em;
 }
 
@@ -290,8 +291,8 @@
 .shogi-action-grid button:hover,
 .shogi-export-actions button:hover {
   border-color: var(--shogi-line-strong);
-  background: #1d3431;
-  color: #e4f5eb;
+  background: var(--surface-2);
+  color: var(--text-high);
 }
 
 .shogi-palette-piece {
@@ -320,7 +321,7 @@
 }
 
 .shogi-library-list strong {
-  color: #ebf2ed;
+  color: var(--text-high);
   font-size: 0.8rem;
 }
 
@@ -333,12 +334,12 @@
 }
 
 .shogi-library-list .shogi-library-source {
-  color: #bda46e;
+  color: var(--accent-muted);
 }
 
 .shogi-library-list .shogi-library-interest {
   display: -webkit-box;
-  color: #c8d3ca;
+  color: var(--text-mid);
   line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -348,14 +349,14 @@
 }
 
 .shogi-library-list span {
-  border-color: rgba(202, 168, 106, 0.3);
-  background: #2a2118;
-  color: #f1d494;
+  border-color: var(--shogi-line);
+  background: var(--surface-0);
+  color: var(--text-mid);
 }
 
 .shogi-node-count {
-  border-color: rgba(125, 211, 181, 0.34);
-  background: #1d3431;
+  border-color: var(--line-cyan);
+  background: var(--surface-2);
   color: var(--shogi-teal);
 }
 
@@ -366,15 +367,6 @@
 }
 
 @media (max-width: 640px) {
-  .shogi-page {
-    background: #101617;
-  }
-
-  .shogi-panel {
-    background: #182123;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-  }
-
   .shogi-board-panel {
     top: auto;
   }
@@ -412,7 +404,7 @@
   position: sticky;
   top: 1rem;
   padding: 1.15rem;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .shogi-board-panel .shogi-panel-head,
@@ -422,7 +414,7 @@
 }
 
 .shogi-board-panel.is-setup-mode {
-  border-color: rgba(202, 168, 106, 0.42);
+  border-color: var(--shogi-line-strong);
 }
 
 .shogi-board-stage {
@@ -446,7 +438,7 @@
   background-image:
     linear-gradient(135deg, rgba(255, 247, 225, 0.16), transparent 24%),
     linear-gradient(90deg, rgba(80, 42, 12, 0.08), transparent 34%, rgba(80, 42, 12, 0.14) 68%, transparent),
-    url("/shogi/board/wood-normal.png");
+    var(--board-texture);
   background-position: center;
   background-size: auto, auto, cover;
   box-shadow:
@@ -585,7 +577,7 @@
   position: static;
   min-height: 0;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .shogi-tree-panel .shogi-panel-head {
@@ -596,7 +588,7 @@
   min-height: 3.8rem;
   margin-bottom: 0.85rem;
   padding: 0.8rem 0.85rem;
-  border-radius: 7px;
+  border-radius: 2px;
 }
 
 .shogi-current-move span {
@@ -605,7 +597,7 @@
 }
 
 .shogi-current-move strong {
-  color: #f0e0b6;
+  color: var(--text-high);
   font-size: 1rem;
 }
 
@@ -631,7 +623,7 @@
 
 .shogi-side-stack > .shogi-panel {
   padding: 0.9rem;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .shogi-library-list {
@@ -735,31 +727,13 @@
   }
 }
 
-/* Keep the application shell quiet so the wood board remains the visual anchor. */
-.shogi-page {
-  --shogi-line: rgba(202, 168, 106, 0.18);
-  --shogi-line-strong: rgba(202, 168, 106, 0.52);
-  background: #151715;
-}
-
-.shogi-header,
-.shogi-panel {
-  background: #1c1d1a;
-}
-
-.shogi-header {
-  border-color: rgba(202, 168, 106, 0.2);
-}
-
 /* Keep replay controls beside the board and give the primary actions a clear hierarchy. */
 .shogi-replay-toolbar {
   display: grid !important;
   gap: 0.7rem;
   padding: 0.8rem;
-  border-color: rgba(202, 168, 106, 0.34);
-  background:
-    linear-gradient(180deg, rgba(48, 35, 22, 0.96), rgba(27, 25, 20, 0.96)),
-    #1c1d1a;
+  border-color: var(--line-soft);
+  background: var(--panel-fill);
 }
 
 .shogi-replay-toolbar .shogi-mobile-kifu-top {
@@ -779,9 +753,9 @@
   column-gap: 0.7rem;
   align-items: center;
   padding: 0.55rem 0.7rem;
-  border: 1px solid rgba(202, 168, 106, 0.34);
+  border: 1px solid var(--line-soft);
   border-radius: 6px;
-  background: rgba(19, 18, 14, 0.74);
+  background: var(--surface-0);
 }
 
 .shogi-replay-toolbar .shogi-mobile-kifu-current span {
@@ -791,9 +765,9 @@
   justify-content: center;
   min-width: 2.25rem;
   min-height: 2.25rem;
-  border: 1px solid rgba(244, 210, 142, 0.34);
+  border: 1px solid var(--line-cyan);
   border-radius: 5px;
-  color: #f6d790;
+  color: var(--accent-cyan);
   font-size: 0.8rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -803,7 +777,7 @@
   grid-area: label;
   min-width: 0;
   overflow: hidden;
-  color: #fff3d2;
+  color: var(--text-high);
   font-size: 1rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -811,7 +785,7 @@
 
 .shogi-replay-toolbar .shogi-mobile-kifu-current em {
   grid-area: route;
-  color: #cbb88f;
+  color: var(--text-low);
   font-size: 0.64rem;
   font-style: normal;
   font-weight: 800;
@@ -833,10 +807,10 @@
   gap: 0.38rem;
   min-width: 0;
   min-height: 2.9rem;
-  border: 1px solid rgba(202, 168, 106, 0.38);
+  border: 1px solid var(--line-soft);
   border-radius: 5px;
-  background: rgba(33, 27, 18, 0.82);
-  color: #ead8af;
+  background: var(--surface-0);
+  color: var(--text-mid);
   font-size: 0.76rem;
   font-weight: 900;
   letter-spacing: 0;
@@ -845,24 +819,24 @@
 
 .shogi-replay-button:hover:not(:disabled),
 .shogi-replay-button:focus-visible:not(:disabled) {
-  border-color: rgba(244, 210, 142, 0.82);
-  background: rgba(94, 68, 34, 0.72);
-  color: #fff4d3;
-  box-shadow: 0 0 18px rgba(244, 210, 142, 0.13);
+  border-color: var(--accent-cyan);
+  background: var(--surface-2);
+  color: var(--text-high);
+  box-shadow: 0 0 18px rgb(66 220 238 / 12%);
   transform: translateY(-1px);
 }
 
 .shogi-replay-button.is-primary {
-  border-color: rgba(238, 190, 88, 0.82);
-  background: linear-gradient(180deg, #b98236, #845824);
-  color: #fff8e4;
-  box-shadow: inset 0 1px 0 rgba(255, 245, 201, 0.26), 0 0.3rem 0.8rem rgba(77, 43, 12, 0.24);
+  border-color: var(--line-cyan);
+  background: rgb(16 130 157 / 25%);
+  color: var(--accent-cyan-bright);
+  box-shadow: var(--panel-shadow);
 }
 
 .shogi-replay-button.is-primary:hover:not(:disabled),
 .shogi-replay-button.is-primary:focus-visible:not(:disabled) {
-  border-color: #ffe3a5;
-  background: linear-gradient(180deg, #c99447, #966a2e);
+  border-color: var(--accent-cyan);
+  background: rgb(16 130 157 / 44%);
 }
 
 .shogi-replay-button:disabled,
@@ -885,7 +859,7 @@
 }
 
 .shogi-replay-toolbar .shogi-mobile-variation-zone {
-  border-top: 1px solid rgba(202, 168, 106, 0.18);
+  border-top: 1px solid var(--line-soft);
   padding-top: 0.65rem;
 }
 
@@ -933,7 +907,7 @@
 /* Viewport-first layout: keep the board and replay controls in the first screen. */
 @media (min-width: 901px) {
   .shogi-page {
-    padding-top: clamp(4rem, 8vh, 7rem) !important;
+    padding-top: 5.5rem;
     padding-bottom: 1rem !important;
   }
 
@@ -1182,7 +1156,7 @@
     --shogi-board-track: min(
       670px,
       calc(100cqw - var(--shogi-hand-track) - var(--shogi-hand-track) - 1rem),
-      max(300px, calc(100svh - 25rem))
+      max(300px, calc(100svh - 26.5rem))
     );
     align-self: start;
     container-type: inline-size;
@@ -1238,7 +1212,7 @@
   .shogi-rule-bar {
     grid-area: rule;
     align-self: start;
-    width: min(670px, calc(100% - 2rem), max(300px, calc(100svh - 25rem)));
+    width: min(670px, calc(100% - 2rem), max(300px, calc(100svh - 26.5rem)));
     justify-self: center;
   }
 
@@ -1438,4 +1412,9 @@
     min-height: 0;
     padding: 0;
   }
+}
+
+.shogi-library-list button {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 104px;
 }

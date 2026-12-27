@@ -1,19 +1,19 @@
 // src/pages/Skill.tsx
 import { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useVelocity, useSpring, useTransform, useMotionValue, useAnimationFrame } from 'framer-motion';
-import { Cpu, Database, Globe, Layers, Zap, Terminal as TerminalIcon, Code2, Network, Crosshair, Hexagon } from 'lucide-react';
+import { motion, useReducedMotionConfig, useScroll, useTransform, useInView } from 'framer-motion';
+import { Cpu, Database, Globe, Layers, Zap, Terminal as TerminalIcon, Code2, Hexagon } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 // ==========================================
 // 数据模型
 // ==========================================
 const SKILLS_DATA =[
-  { id: "front", title: "FRONTEND_CORE", hex: "00A1", icon: Globe, color: "#22d3ee", stats:[0.95, 0.40, 0.85, 0.60, 0.90, 0.50], desc: "Manipulating the DOM at the speed of thought. Advanced React concurrency, Fiber architecture, and WebAssembly integration.", subs:[{ n: "React/Next.js", v: 98 }, { n: "Vue/Nuxt", v: 85 }] },
-  { id: "sys", title: "SYSTEM_ARCH", hex: "00B2", icon: Database, color: "#a855f7", stats:[0.50, 0.95, 0.40, 0.90, 0.80, 0.85], desc: "Designing highly available, distributed microservices. Fault tolerance, gRPC communication, and message queuing algorithms.", subs:[{ n: "Microservices", v: 92 }, { n: "Kafka/Redis", v: 88 }] },
-  { id: "webgl", title: "GRAPHICS_API", hex: "00C3", icon: Layers, color: "#ec4899", stats:[0.85, 0.30, 0.98, 0.40, 0.70, 0.30], desc: "Bypassing the CPU to communicate directly with the GPU. Custom GLSL shaders, rasterization math, and matrix transformations.", subs:[{ n: "Three.js/WebGL", v: 95 }, { n: "GLSL Shaders", v: 80 }] },
-  { id: "perf", title: "OPTIMIZATION", hex: "00D4", icon: Zap, color: "#eab308", stats:[0.90, 0.80, 0.80, 0.70, 0.99, 0.60], desc: "Obsessive latency reduction. V8 engine heuristics, memory leak tracing, and hardware-accelerated rendering pathways.", subs:[{ n: "Lighthouse 100", v: 99 }, { n: "Mem Profiling", v: 90 }] },
-  { id: "backend", title: "NODE_&_RUST", hex: "00E5", icon: TerminalIcon, color: "#10b981", stats:[0.60, 0.90, 0.50, 0.85, 0.80, 0.70], desc: "Low-level system programming meets scalable event-driven backends. Memory safety and high-throughput thread management.", subs:[{ n: "Node.js Core", v: 95 }, { n: "Rust (Actix)", v: 75 }] },
-  { id: "type", title: "TYPE_SYSTEMS", hex: "00F6", icon: Code2, color: "#3b82f6", stats:[0.85, 0.70, 0.50, 0.60, 0.85, 0.40], desc: "Strict structural typing. Turing-complete generic metaprogramming to ensure zero runtime type exceptions.", subs:[{ n: "TypeScript", v: 96 }, { n: "Type Gymnastics", v: 85 }] },
+  { id: "front", title: "FRONTEND_CORE", label: "Web", icon: Globe, color: "#22d3ee", stats:[0.95, 0.40, 0.85, 0.60, 0.90, 0.50], desc: "Manipulating the DOM at the speed of thought. Advanced React concurrency, Fiber architecture, and WebAssembly integration.", subs:[{ n: "React/Next.js", v: 98 }, { n: "Vue/Nuxt", v: 85 }] },
+  { id: "sys", title: "SYSTEM_ARCH", label: "Systems", icon: Database, color: "#a855f7", stats:[0.50, 0.95, 0.40, 0.90, 0.80, 0.85], desc: "Designing highly available, distributed microservices. Fault tolerance, gRPC communication, and message queuing algorithms.", subs:[{ n: "Microservices", v: 92 }, { n: "Kafka/Redis", v: 88 }] },
+  { id: "webgl", title: "GRAPHICS_API", label: "Graphics", icon: Layers, color: "#ec4899", stats:[0.85, 0.30, 0.98, 0.40, 0.70, 0.30], desc: "Bypassing the CPU to communicate directly with the GPU. Custom GLSL shaders, rasterization math, and matrix transformations.", subs:[{ n: "Three.js/WebGL", v: 95 }, { n: "GLSL Shaders", v: 80 }] },
+  { id: "perf", title: "OPTIMIZATION", label: "Perf", icon: Zap, color: "#eab308", stats:[0.90, 0.80, 0.80, 0.70, 0.99, 0.60], desc: "Obsessive latency reduction. V8 engine heuristics, memory leak tracing, and hardware-accelerated rendering pathways.", subs:[{ n: "Lighthouse 100", v: 99 }, { n: "Mem Profiling", v: 90 }] },
+  { id: "backend", title: "NODE_&_RUST", label: "Backend", icon: TerminalIcon, color: "#10b981", stats:[0.60, 0.90, 0.50, 0.85, 0.80, 0.70], desc: "Low-level system programming meets scalable event-driven backends. Memory safety and high-throughput thread management.", subs:[{ n: "Node.js Core", v: 95 }, { n: "Rust (Actix)", v: 75 }] },
+  { id: "type", title: "TYPE_SYSTEMS", label: "Types", icon: Code2, color: "#3b82f6", stats:[0.85, 0.70, 0.50, 0.60, 0.85, 0.40], desc: "Strict structural typing. Turing-complete generic metaprogramming to ensure zero runtime type exceptions.", subs:[{ n: "TypeScript", v: 96 }, { n: "Type Gymnastics", v: 85 }] },
 ];
 const RADAR_LABELS =["FRONTEND", "BACKEND", "WEBGL", "SYS_ARCH", "PERFORMANCE", "DEVOPS"];
 
@@ -23,6 +23,7 @@ const RADAR_LABELS =["FRONTEND", "BACKEND", "WEBGL", "SYS_ARCH", "PERFORMANCE", 
 // ==========================================
 const NeuralMatrixCanvas = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const reduced = useReducedMotionConfig();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -36,7 +37,9 @@ const NeuralMatrixCanvas = () => {
     canvas.height = height;
 
     const PARTICLE_COUNT = 150;
-    const CONNECT_DIST = 150;
+    const density = () => Math.min(PARTICLE_COUNT, Math.max(22, Math.round(width * height / 10500)));
+    let count = density();
+    const CONNECT_DIST = 125;
     const CONNECT_DIST_SQ = CONNECT_DIST * CONNECT_DIST;
 
     const px = new Float32Array(PARTICLE_COUNT);
@@ -57,14 +60,29 @@ const NeuralMatrixCanvas = () => {
 
     const onMouseMove = (e: MouseEvent) => { mouseX = e.clientX; mouseY = e.clientY; };
     const onMouseLeave = () => { mouseX = -1000; mouseY = -1000; };
-    const onResize = () => { width = window.innerWidth; height = window.innerHeight; canvas.width = width; canvas.height = height; };
+    const onResize = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        px[i] *= nextWidth / width;
+        py[i] *= nextHeight / height;
+      }
+      canvas.width = width = nextWidth;
+      canvas.height = height = nextHeight;
+      count = density();
+      if (reduced) render(performance.now());
+    };
     
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('mouseleave', onMouseLeave);
 
     let rAF: number;
-    const render = () => {
+    let previous = 0;
+    const render = (now: number) => {
+      if (!reduced) rAF = requestAnimationFrame(render);
+      if (previous && !reduced && now - previous < 1000 / 30 - 0.5) return;
+      previous = now;
       const currentScrollY = window.scrollY;
       const dy = currentScrollY - lastScrollY;
       scrollVelocity = scrollVelocity * 0.9 + dy * 0.1; // 摩擦力平滑
@@ -82,7 +100,9 @@ const NeuralMatrixCanvas = () => {
       if (scrollVelocity > 2) { r = 239; g = 68; b = 68; } 
       else if (scrollVelocity < -2) { r = 34; g = 211; b = 238; } 
 
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.strokeStyle = ctx.fillStyle;
+      for (let i = 0; i < count; i++) {
         const totalVy = vy[i] - scrollVelocity * 0.5;
         px[i] += vx[i];
         py[i] += totalVy;
@@ -97,7 +117,6 @@ const NeuralMatrixCanvas = () => {
           py[i] += dyDist * 0.02;
         }
 
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
         if (absVelocity > 1) {
            ctx.fillRect(px[i] - 1, py[i] - absVelocity, 2, absVelocity * 2 + 2);
         } else {
@@ -106,8 +125,8 @@ const NeuralMatrixCanvas = () => {
       }
 
       ctx.beginPath();
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        for (let j = i + 1; j < PARTICLE_COUNT; j++) {
+      for (let i = 0; i < count; i++) {
+        for (let j = i + 1; j < count; j++) {
           const dx = px[i] - px[j];
           const dyDist = py[i] - py[j];
           const distSq = dx * dx + dyDist * dyDist;
@@ -116,13 +135,13 @@ const NeuralMatrixCanvas = () => {
             const alpha = (1 - Math.sqrt(distSq) / CONNECT_DIST) * (absVelocity > 5 ? 0.1 : 0.5);
             ctx.moveTo(px[i], py[i]);
             ctx.lineTo(px[j], py[j]);
-            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            ctx.globalAlpha = alpha;
             ctx.stroke();
             ctx.beginPath();
           }
         }
       }
-      rAF = requestAnimationFrame(render);
+      ctx.globalAlpha = 1;
     };
     rAF = requestAnimationFrame(render);
 
@@ -132,70 +151,18 @@ const NeuralMatrixCanvas = () => {
       document.removeEventListener('mouseleave', onMouseLeave);
       cancelAnimationFrame(rAF);
     };
-  },[]);
+  }, [reduced]);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 mix-blend-screen" />;
-};
-
-// ==========================================
-// 【物理弹簧游标】 (修复鼠标消失问题)
-// ==========================================
-const QuantumCursor = () => {
-  const mouseX = useMotionValue(-100);
-  const mouseY = useMotionValue(-100);
-  const ringX = useSpring(mouseX, { stiffness: 400, damping: 25 });
-  const ringY = useSpring(mouseY, { stiffness: 400, damping: 25 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseX.set(e.clientX);
-      mouseY.set(e.clientY);
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY]);
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-[99999]">
-      <motion.div 
-        className="absolute top-0 left-0 w-1.5 h-1.5 bg-cyan-400 rounded-full shadow-[0_0_10px_#22d3ee] mix-blend-screen"
-        style={{ x: mouseX, y: mouseY, translateX: "-50%", translateY: "-50%" }}
-      />
-      <motion.div 
-        className="absolute top-0 left-0 w-8 h-8 border border-cyan-500/50 rounded-full mix-blend-screen flex items-center justify-center"
-        style={{ x: ringX, y: ringY, translateX: "-50%", translateY: "-50%" }}
-      >
-        <Crosshair className="w-4 h-4 text-cyan-400/30 opacity-50" />
-      </motion.div>
-    </div>
-  );
-};
-
-// ==========================================
-// 【乱码解密与动态流体雷达】
-// ==========================================
-const GlitchText = ({ text, isActive }: { text: string, isActive: boolean }) => {
-  const [display, setDisplay] = useState(text);
-  useEffect(() => {
-    if (!isActive) return;
-    let iter = 0;
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*";
-    const textChars = Array.from(text);
-    const interval = setInterval(() => {
-      setDisplay(textChars.map((char, i) => (i < iter ? char : chars[Math.floor(Math.random() * chars.length)])).join(""));
-      if (iter >= textChars.length) clearInterval(interval);
-      iter += 1 / 2;
-    }, 30);
-    return () => clearInterval(interval);
-  }, [text, isActive]);
-  return <span className="font-mono">{display}</span>;
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 mix-blend-screen opacity-30" />;
 };
 
 const MorphingRadar = ({ targetStats, color }: { targetStats: number[], color: string }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const visible = useInView(canvasRef);
+  const reduced = useReducedMotionConfig();
   const currentStats = useRef([...targetStats]); 
   useEffect(() => {
-    const canvas = canvasRef.current; if (!canvas) return;
+    const canvas = canvasRef.current; if (!canvas || !visible) return;
     const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }); if (!ctx) return;
     let width = 0;
     let height = 0;
@@ -210,7 +177,10 @@ const MorphingRadar = ({ targetStats, color }: { targetStats: number[], color: s
       canvas.height = height;
     };
     resize();
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(() => {
+      resize();
+      if (reduced) render();
+    });
     resizeObserver.observe(canvas);
 
     const render = () => {
@@ -237,20 +207,20 @@ const MorphingRadar = ({ targetStats, color }: { targetStats: number[], color: s
       ctx.beginPath();
       for (let i = 0; i <= sides; i++) {
         const idx = i % sides;
-        currentStats.current[idx] += (targetStats[idx] - currentStats.current[idx]) * 0.15;
+        currentStats.current[idx] += (targetStats[idx] - currentStats.current[idx]) * (reduced ? 1 : 0.15);
         const pulse = Math.sin(time + idx) * 0.03; const val = currentStats.current[idx] + pulse;
         const a = (Math.PI * 2 * idx) / sides - Math.PI / 2;
         const px = cx + Math.cos(a) * radius * val; const py = cy + Math.sin(a) * radius * val;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.fillStyle = `${color}33`; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
-      rAF = requestAnimationFrame(render);
+      if (!reduced) rAF = requestAnimationFrame(render);
     };
     render(); return () => {
       resizeObserver.disconnect();
       cancelAnimationFrame(rAF);
     };
-  }, [targetStats, color]);
+  }, [targetStats, color, visible, reduced]);
   return <canvas ref={canvasRef} className="w-full h-full transform-gpu" style={{ minHeight: '300px' }} />;
 };
 
@@ -261,93 +231,112 @@ const OrbitalSkillMatrix = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeSkill = SKILLS_DATA[activeIndex];
   const containerRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const itemsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const visible = useInView(containerRef, { margin: '80px' });
+  const reduced = useReducedMotionConfig();
   const timeRef = useRef(0);
-  const isHovered = useRef(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!visible || !container) return;
+    if (reduced) {
+      for (const button of itemsRef.current) {
+        if (!button) continue;
+        for (const key of ['transform', 'opacity', 'filter', 'z-index']) button.style.removeProperty(key);
+      }
+      return;
+    }
+    let width = container.clientWidth;
+    let height = container.clientHeight;
     let rAF: number;
-    const render = () => {
-      const targetSpeed = isHovered.current ? 0.001 : 0.005;
-      timeRef.current += targetSpeed;
+    let last = 0;
+    const render = (now: number) => {
+      const elapsed = last ? Math.min(now - last, 64) : 0;
+      last = now;
+      if (!paused) timeRef.current += elapsed * 0.00015;
       const items = itemsRef.current; const total = items.length;
-      const rect = containerRef.current?.getBoundingClientRect();
-      const radiusX = rect ? rect.width * 0.35 : 180; const radiusZ = rect ? rect.width * 0.25 : 120;
-
+      const radiusX = Math.min(width * 0.36, 220);
+      const radiusY = Math.min(height * 0.35, 164);
+      const radiusZ = width * 0.25;
       items.forEach((el, i) => {
-        if (!el) return;
+        if (!el || !width) return;
         const angle = (i / total) * Math.PI * 2 + timeRef.current;
         const x = Math.cos(angle) * radiusX; const z = Math.sin(angle) * radiusZ;
-        const y = Math.sin(angle * 2) * 20; 
-        const scale = (z + radiusZ) / (radiusZ * 2) * 0.6 + 0.5; 
-        const opacity = (z + radiusZ) / (radiusZ * 2) * 0.8 + 0.2;
+        const y = Math.sin(angle) * radiusY;
+        const depth = (Math.sin(angle) + 1) / 2;
+        const scale = 0.84 + depth * 0.17;
+        const opacity = 0.84 + depth * 0.16;
         const zIndex = Math.round(z + radiusZ);
 
         el.style.transform = `translate3d(${x}px, ${y}px, ${z}px) scale(${scale})`;
         el.style.opacity = opacity.toString();
         el.style.zIndex = zIndex.toString();
-        el.style.filter = `brightness(${scale * 1.2})`;
       });
-      rAF = requestAnimationFrame(render);
+      if (!paused) rAF = requestAnimationFrame(render);
     };
-    rAF = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rAF);
-  },[]);
+    const observer = new ResizeObserver(([entry]) => {
+      width = entry.contentRect.width;
+      height = entry.contentRect.height;
+      if (paused) render(performance.now());
+    });
+    observer.observe(container);
+    render(performance.now());
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(rAF);
+    };
+  }, [visible, reduced, paused]);
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 items-center min-h-[600px] w-full">
       <div 
         ref={containerRef}
-        className="relative flex-1 w-full h-[400px] lg:h-[600px] flex items-center justify-center group"
-        onMouseEnter={() => isHovered.current = true} onMouseLeave={() => isHovered.current = false}
+        className={cn("relative lg:flex-1 w-full h-[280px] lg:h-[600px] items-center justify-center group",
+          reduced ? "grid grid-cols-3 justify-items-center" : "flex")}
+        onBlur={() => setPaused(false)}
+        onMouseLeave={() => setPaused(false)}
       >
-        <div className="absolute w-32 h-32 rounded-full border border-cyan-500/30 flex items-center justify-center shadow-[inset_0_0_50px_rgba(6,182,212,0.2)]">
-           <div className="w-16 h-16 rounded-full bg-[#05050A] shadow-[0_0_30px_rgba(0,0,0,1)] border border-cyan-900/50 flex items-center justify-center overflow-hidden">
+        {!reduced && <div className="absolute h-24 w-24 lg:h-32 lg:w-32 rounded-full border border-cyan-500/30 flex items-center justify-center shadow-[inset_0_0_50px_rgba(6,182,212,0.2)]">
+           <div className="w-16 h-16 rounded-full bg-[var(--surface-0)] shadow-[0_0_30px_rgba(0,0,0,1)] border border-cyan-900/50 flex items-center justify-center overflow-hidden">
               <Hexagon className="w-8 h-8 text-cyan-500/50 animate-[spin_10s_linear_infinite]" />
            </div>
-           <div className="absolute w-[80%] h-[80%] scale-[2.5] rounded-[50%] border-[1px] border-dashed border-cyan-900/40 transform rotate-x-60 pointer-events-none" />
-        </div>
+        </div>}
 
         {SKILLS_DATA.map((skill, i) => {
           const Icon = skill.icon; const isActive = activeIndex === i;
           return (
-            <div
+            <button
+              type="button" aria-label={skill.title} aria-pressed={isActive}
               key={skill.id} ref={(el) => (itemsRef.current[i] = el)}
-              onMouseEnter={() => setActiveIndex(i)}
+              onFocus={() => { setActiveIndex(i); setPaused(true); }}
+              onMouseEnter={() => { setActiveIndex(i); setPaused(true); }}
+              onClick={() => setActiveIndex(i)}
               className={cn(
-                "absolute flex flex-col items-center justify-center p-4 cursor-crosshair transition-colors duration-300 will-change-transform",
-                "bg-[#02050A]/80 backdrop-blur-md border rounded-lg",
+                !reduced && 'absolute',
+                "flex h-[4.25rem] w-[4.25rem] sm:h-20 sm:w-20 lg:h-[100px] lg:w-[100px] flex-col items-center justify-center p-1 sm:p-2 cursor-crosshair transition-colors duration-300",
+                "site-panel backdrop-blur-md",
                 isActive ? "" : "border-cyan-900/50 hover:border-cyan-700"
               )}
               style={{
-                width: '100px',
-                height: '100px',
                 transformOrigin: 'center center',
                 borderColor: isActive ? skill.color : undefined,
                 boxShadow: isActive ? `0 0 30px ${skill.color}40` : undefined,
               }}
             >
-              <Icon size={28} color={isActive ? skill.color : '#64748b'} className={isActive ? "animate-pulse" : ""} />
-              <div className="mt-2 text-[10px] font-mono tracking-widest text-center" style={{ color: isActive ? skill.color : '#64748b' }}>
-                {skill.hex}
+              <Icon size={28} color={isActive ? skill.color : 'var(--text-mid)'} className="h-5 w-5 lg:h-7 lg:w-7" />
+              <div className="mt-2 text-[10px] font-mono uppercase lg:tracking-wider text-center" style={{ color: isActive ? skill.color : 'var(--text-mid)' }}>
+                {skill.label}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      <div className="flex-1 w-full max-w-md bg-[#050505]/90 border border-cyan-900/50 relative p-1 pb-6 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-md" style={{ clipPath: 'polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%)' }}>
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
-        <div className="p-6 border-b border-cyan-900/30">
-           <div className="flex justify-between items-start mb-4">
-              <div className="text-[10px] font-mono text-cyan-600 tracking-widest flex items-center gap-2">
-                 <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: activeSkill.color }} />
-                 DATALINK_ESTABLISHED
-              </div>
-              <div className="text-[10px] font-mono text-slate-500">PING: 1ms</div>
-           </div>
-           <h3 className="text-3xl font-black font-mono tracking-tighter uppercase drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]" style={{ color: activeSkill.color }}>
-             <GlitchText text={activeSkill.title} isActive={true} />
+      <div className="site-panel relative w-full max-w-md flex-1 pb-6">
+        <div className="border-b border-[var(--line-soft)] p-6">
+           <h3 className="text-[clamp(1.45rem,7.5vw,1.875rem)] font-black font-mono tracking-tighter uppercase" style={{ color: activeSkill.color }}>
+             {activeSkill.title}
            </h3>
            <p className="mt-4 text-xs font-mono text-slate-400 leading-relaxed min-h-[60px]">{activeSkill.desc}</p>
         </div>
@@ -419,18 +408,18 @@ const IsometricCoreUnpack = () => {
         >
           {/* 【第 3 层】 底部硬件基座 */}
           <motion.div 
-            className="absolute inset-0 bg-[#050B14]/90 border-2 border-slate-700 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex items-center justify-center backdrop-blur-md"
+            className="absolute inset-0 bg-[#050B14]/90 border-2 border-slate-700 rounded-sm shadow-[0_0_50px_rgba(0,0,0,0.9)] flex items-center justify-center backdrop-blur-md"
             style={{ translateZ: bottomLayerZ, transformStyle: "preserve-3d" }}
           >
             <div className="absolute inset-2 border border-slate-700 rounded-xl bg-[linear-gradient(90deg,transparent_49%,rgba(255,255,255,0.05)_50%,transparent_51%)] bg-[size:20px_20px]" />
             <div className="w-24 h-24 bg-slate-950 border border-slate-800 rounded-full shadow-[inset_0_0_20px_rgba(0,0,0,1)] flex items-center justify-center">
-               <Database className="w-10 h-10 text-slate-500" />
+               <Database className="w-10 h-10 text-[var(--text-low)]" />
             </div>
           </motion.div>
 
           {/* 【第 2 层】 中间逻辑主板 */}
           <motion.div 
-            className="absolute inset-0 bg-[#02050A]/80 border-2 border-cyan-700/50 rounded-2xl backdrop-blur-xl shadow-[0_0_30px_rgba(6,182,212,0.2)] flex items-center justify-center overflow-hidden"
+            className="absolute inset-0 bg-[#02050A]/80 border-2 border-cyan-700/50 rounded-sm backdrop-blur-xl shadow-[0_0_30px_rgba(6,182,212,0.2)] flex items-center justify-center overflow-hidden"
             style={{ translateZ: 0, transformStyle: "preserve-3d" }}
           >
              <div className="absolute w-32 h-32 bg-cyan-500/20 blur-2xl rounded-full animate-pulse" />
@@ -442,10 +431,10 @@ const IsometricCoreUnpack = () => {
 
           {/* 【第 1 层】 顶部 UI 玻璃盖板 */}
           <motion.div 
-            className="absolute inset-0 bg-cyan-400/5 border border-cyan-300/30 rounded-2xl backdrop-blur-md shadow-[inset_0_0_30px_rgba(255,255,255,0.1)] flex items-center justify-center"
+            className="absolute inset-0 bg-cyan-400/5 border border-cyan-300/30 rounded-sm backdrop-blur-md shadow-[inset_0_0_30px_rgba(255,255,255,0.1)] flex items-center justify-center"
             style={{ translateZ: topLayerZ, transformStyle: "preserve-3d" }}
           >
-             <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-cyan-100/10 to-transparent opacity-50 rounded-2xl" />
+             <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-cyan-100/10 to-transparent opacity-50 rounded-sm" />
              <div className="w-full h-full p-4 grid grid-cols-3 grid-rows-3 gap-2 opacity-80">
                 {[...Array(9)].map((_, i) => (
                   <div key={i} className="w-full h-full border border-cyan-200/20 rounded-sm bg-cyan-500/10" />
@@ -463,7 +452,7 @@ const IsometricCoreUnpack = () => {
 
         {/* HUD 平面数据浮窗 */}
         <motion.div 
-          className="absolute top-[20%] left-[5%] md:left-[15%] w-64 bg-[#02050A]/70 border-l-2 border-cyan-400 p-4 backdrop-blur-md shadow-lg"
+          className="absolute top-[20%] left-[5%] md:left-[15%] w-64 bg-[var(--surface-0)] border-l-2 border-cyan-400 p-4 backdrop-blur-md shadow-lg"
           style={{ opacity: hud1Opacity, x: hud1X }}
         >
           <div className="text-[10px] text-cyan-500 font-mono tracking-widest mb-2 border-b border-cyan-900/50 pb-1">LAYER_01 // PRESENTATION</div>
@@ -474,10 +463,10 @@ const IsometricCoreUnpack = () => {
         </motion.div>
 
         <motion.div 
-          className="absolute top-[45%] right-[5%] md:right-[15%] w-64 bg-[#02050A]/70 border-r-2 border-cyan-500 p-4 backdrop-blur-md text-right shadow-lg"
+          className="absolute top-[45%] right-[5%] md:right-[15%] w-64 bg-[var(--surface-0)] border-r-2 border-cyan-500 p-4 backdrop-blur-md text-right shadow-lg"
           style={{ opacity: hud2Opacity, x: hud2X }}
         >
-          <div className="text-[10px] text-cyan-600 font-mono tracking-widest mb-2 border-b border-cyan-900/50 pb-1 justify-end flex">LAYER_02 // LOGIC_CORE</div>
+          <div className="text-[10px] text-[var(--accent-muted)] font-mono tracking-widest mb-2 border-b border-cyan-900/50 pb-1 justify-end flex">LAYER_02 // LOGIC_CORE</div>
           <h4 className="text-xl font-black text-white uppercase tracking-tight mb-2">V8 Execution Engine</h4>
           <p className="text-xs text-slate-400 font-mono leading-relaxed">
             Asynchronous event loops. Memory allocation and garbage collection management.
@@ -485,19 +474,19 @@ const IsometricCoreUnpack = () => {
         </motion.div>
 
         <motion.div 
-          className="absolute bottom-[20%] left-[5%] md:left-[15%] w-64 bg-[#02050A]/70 border-l-2 border-slate-500 p-4 backdrop-blur-md shadow-lg"
+          className="absolute bottom-[20%] left-[5%] md:left-[15%] w-64 bg-[var(--surface-0)] border-l-2 border-slate-500 p-4 backdrop-blur-md shadow-lg"
           style={{ opacity: hud3Opacity, x: hud3X }}
         >
-          <div className="text-[10px] text-slate-500 font-mono tracking-widest mb-2 border-b border-slate-800 pb-1">LAYER_03 // HARDWARE</div>
+          <div className="text-[10px] text-[var(--text-low)] font-mono tracking-widest mb-2 border-b border-slate-800 pb-1">LAYER_03 // HARDWARE</div>
           <h4 className="text-xl font-black text-slate-200 uppercase tracking-tight mb-2">Metal Infrastructure</h4>
           <p className="text-xs text-slate-400 font-mono leading-relaxed">
             Bare-metal container orchestration. Persistent database clusters and TCP/UDP socket telemetry streams.
           </p>
         </motion.div>
 
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-[10px] font-mono text-cyan-600 tracking-widest uppercase">
+        <div className="absolute bottom-[var(--mobile-nav-clearance)] left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-[10px] font-mono text-[var(--accent-muted)] tracking-widest uppercase md:bottom-10">
           <span>SCROLL_TO_DISSECT</span>
-          <div className="w-[1px] h-12 bg-gradient-to-b from-cyan-400 to-transparent animate-pulse" />
+          <div className="h-4 w-px bg-gradient-to-b from-cyan-400 to-transparent animate-pulse md:h-12" />
         </div>
 
       </div>
@@ -505,93 +494,34 @@ const IsometricCoreUnpack = () => {
   );
 };
 
-// ==========================================
-// 辅助动能横幅 
-// ==========================================
-const KineticBanner = () => {
-  const { scrollY } = useScroll(); const scrollVelocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(scrollVelocity, { damping: 50, stiffness: 400 });
-  const velocityFactor = useTransform(smoothVelocity,[0, 1000],[0, 5], { clamp: false });
-  const skewFactor = useTransform(smoothVelocity,[-1000, 1000],[10, -10]);
-  const baseX = useMotionValue(0); const directionFactor = useRef<number>(1);
-
-  useAnimationFrame((_time, delta) => {
-    const safeDelta = delta > 50 ? 16 : delta;
-    let moveBy = directionFactor.current * -2 * (safeDelta / 1000);
-    const vf = velocityFactor.get();
-    if (vf < 0) directionFactor.current = -1; else if (vf > 0) directionFactor.current = 1;
-    moveBy += directionFactor.current * moveBy * vf;
-    baseX.set(baseX.get() + moveBy);
-  });
-  
-  const wrap = (min: number, max: number, v: number) => {
-    const rangeSize = max - min; return ((((v - min) % rangeSize) + rangeSize) % rangeSize) + min;
-  };
-  const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
-
-  return (
-    <div className="w-full overflow-hidden border-y border-cyan-900/30 bg-[#02050A]/50 backdrop-blur-sm py-8 my-24 relative shadow-[0_0_50px_rgba(6,182,212,0.05)] mix-blend-lighten">
-      <motion.div className="flex whitespace-nowrap flex-nowrap w-[400vw] relative will-change-transform transform-gpu" style={{ x, skewX: skewFactor }}>
-        <span className="block px-8 text-4xl md:text-6xl font-black font-mono tracking-tighter text-cyan-900/40 uppercase">
-          FULL_STACK_MASTERY // ZERO_RUNTIME_ERRORS // HARDWARE_ACCELERATED // PERFORMANCE_EXTREMIST // 
-          FULL_STACK_MASTERY // ZERO_RUNTIME_ERRORS // HARDWARE_ACCELERATED // PERFORMANCE_EXTREMIST //
-        </span>
-      </motion.div>
-    </div>
-  );
-};
-
-// ==========================================
-// 主页面组合
-// ==========================================
 export default function Wow() {
   return (
-    <div className="min-h-screen w-full bg-[#02050A] text-slate-300 relative overflow-x-clip selection:bg-cyan-500/50 cursor-none">
+    <div className="site-page min-h-screen w-full text-slate-300 relative overflow-x-clip selection:bg-cyan-500/50 cursor-none">
       
-      {/* 确保自定义游标在绝对最顶层 */}
-      <QuantumCursor />
-
       {/* 恢复并置于最底层的全局动能粒子系统 (多普勒效应背景) */}
       <NeuralMatrixCanvas />
 
-      {/* 全局CRT遮罩，压在背景粒子之上，提升赛博质感 */}
-      <div className="fixed inset-0 bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.3)_50%)] bg-[length:100%_4px] pointer-events-none z-10 mix-blend-overlay opacity-50" />
-
-      {/* 主体内容，必须浮于背景之上 */}
-      <main className="relative z-20 w-full mx-auto pb-32">
+      <div className="relative z-20 w-full mx-auto pb-24">
         
         {/* 头部标题区域 */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 pt-32 pb-12">
-          <header className="mb-24">
-            <div className="flex items-center gap-4 mb-6 text-[10px] font-mono text-cyan-500 tracking-[0.4em] uppercase">
-              <span className="w-16 h-[2px] bg-cyan-600 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
-              SYS.CORE // DIAGNOSTICS
-            </div>
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-slate-100">
-              NEURAL <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-cyan-300 to-cyan-700">
+        <div className="mx-auto max-w-6xl px-5 pb-7 pt-24 md:px-12 md:pt-32">
+          <header>
+            <h1 className="site-title text-[clamp(2rem,9vw,4.5rem)] md:text-[clamp(2rem,7.5vw,4.5rem)]">
+              NEURAL <br className="md:hidden" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 to-cyan-400">
                 ARCHITECTURE
               </span>
             </h1>
           </header>
         </div>
 
-        <div className="max-w-7xl mx-auto px-6 md:px-12">
-          <div className="flex items-center justify-between mb-8 text-[10px] font-mono text-cyan-600 tracking-[0.2em] uppercase border-b border-cyan-900/50 pb-4">
-            <span className="flex items-center gap-2">
-              <Network className="w-4 h-4 text-cyan-500" />
-              ORBITAL_MATRIX_ACTIVE
-            </span>
-            <span className="animate-pulse">AWAITING_INTERACTION...</span>
-          </div>
+        <div className="max-w-6xl mx-auto px-5 md:px-12">
           <OrbitalSkillMatrix />
         </div>
 
-        <KineticBanner />
-
         <IsometricCoreUnpack />
 
-      </main>
+      </div>
     </div>
   );
 }

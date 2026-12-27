@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ROOT_ID } from "./constants";
 import { buildKif, downloadTextFile, findMainlineEnd, formatTimestamp, getDescendantIds, readJsonProject, readKifProject } from "./kifu";
 import { createRootNode } from "./model";
@@ -38,10 +38,10 @@ export const useShogiKifuController = () => {
     [activePath, nodes],
   );
 
-  const pushNotice = (message: string) => {
+  const pushNotice = useCallback((message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice((current) => (current === message ? "" : current)), 1800);
-  };
+  }, []);
 
   const boardCommands = useBoardCommands({
     board,
@@ -91,21 +91,22 @@ export const useShogiKifuController = () => {
     setNodes((previous) => ({ ...previous, [currentId]: { ...previous[currentId], comment: value } }));
   };
 
-  const loadStoredKifu = (file: StoredKifuFile) => {
+  const { clearTransient } = boardCommands;
+  const loadStoredKifu = useCallback((file: StoredKifuFile) => {
     try {
       const imported = file.extension === "json" ? readJsonProject(file.content) : readKifProject(file.content);
       setNodes(imported.nodes);
       setCurrentId(ROOT_ID);
       setMode("record");
-      boardCommands.clearTransient();
+      clearTransient();
       setActiveStoredPath(file.path);
       pushNotice(`已载入 ${file.title}`);
     } catch (error) {
       pushNotice(error instanceof Error ? error.message : "棋谱读取失败。");
     }
-  };
+  }, [clearTransient, pushNotice]);
 
-  const kifPreview = buildKif(nodes);
+  const kifPreview = useMemo(() => buildKif(nodes), [nodes]);
 
   const exportKif = () => downloadTextFile(`luna-shogi-${formatTimestamp()}.kif`, kifPreview, "text/plain;charset=utf-8");
 

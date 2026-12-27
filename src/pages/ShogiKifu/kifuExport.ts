@@ -54,7 +54,7 @@ export const buildKif = (nodes: Record<string, KifuNode>): string => {
   const appendLineFrom = (startId: string): void => {
     let nodeId: string | undefined = startId;
     while (nodeId) {
-      const node = nodes[nodeId];
+      const node: KifuNode = nodes[nodeId];
       if (!node) break;
       appendNodeLine(node);
       node.children.slice(1).forEach((branchId) => {

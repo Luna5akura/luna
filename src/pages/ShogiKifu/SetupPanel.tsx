@@ -1,6 +1,6 @@
 import { Eraser, RotateCcw, Save } from "lucide-react";
 import { PIECE_LABELS, PIECE_ORDER, PLAYER_META, PROMOTABLE, PROMOTED_LABELS } from "./constants";
-import { getPieceAssetPath } from "./model";
+import { getPieceAssetPath } from "./artwork";
 import type { PieceKind, Player, Selection, ShogiPiece } from "./types";
 
 type SetupPanelProps = {
